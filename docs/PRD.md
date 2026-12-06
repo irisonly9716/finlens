@@ -112,6 +112,11 @@ Output (structured JSON): 3–5 `events` `{title, sentiment: positive|negative|n
 - **F5-4** With no 8-Ks and no news in range, no model call is made and the page says so.
 - **F5-5** The brief always shows the disclaimer "For informational purposes only. Not investment advice."
 - **F5-6 8-K categories.** 8-K item codes map to event categories before the model sees them: 2.02 earnings; 5.02 leadership change; 1.01/1.02 material agreement; 2.01 acquisition or disposition; 2.05/2.06 restructuring or impairment; 4.01/4.02 auditor change or non-reliance (high severity); 1.05 cybersecurity incident (high severity). Items 7.01, 8.01 and 9.01 alone are "other".
+  - Input is one 8-K's raw `items` string from the submissions JSON (e.g. `"2.02,9.01"`), split on commas with spaces trimmed. Output is `{categories, severity}`.
+  - Category ids: `earnings`, `leadership_change`, `material_agreement`, `acquisition_or_disposition`, `restructuring_or_impairment`, `auditor_change_or_non_reliance`, `cybersecurity_incident`, `other`.
+  - A multi-item 8-K gets every distinct category, listed once each in the order its items first appear (`"2.02,5.02,9.01"` → `earnings`, `leadership_change`).
+  - Items not in the list above (e.g. 3.01, 5.07, 2.03) count like 7.01/8.01/9.01. `other` appears only when no listed item is present, and an empty `items` string is `other`.
+  - `severity` is `high` if any category is high severity, otherwise `normal`.
 
 ### F6 — Watchlist (Must)
 
