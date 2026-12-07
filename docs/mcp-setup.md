@@ -23,6 +23,13 @@ claude mcp add --scope project playwright -- npx -y @playwright/mcp@0.0.86 \
   --output-dir .playwright-mcp
 ```
 
+PowerShell (one line; the package name is quoted because a leading `@` is
+PowerShell's splatting operator):
+
+```powershell
+claude mcp add --scope project playwright -- npx -y "@playwright/mcp@0.0.86" --isolated --allowed-origins http://localhost:3000 --output-dir .playwright-mcp
+```
+
 | Part | What it does |
 | --- | --- |
 | `--scope project` | Writes the server to `.mcp.json` in the repo root, so it is committed and shared. (`local`, the default, keeps it private to you on this machine.) |
@@ -117,6 +124,13 @@ because every search goes to SEC (≤ 10 requests per second).
   claude mcp remove playwright --scope project
   claude mcp add --scope project playwright -- cmd /c npx -y @playwright/mcp@0.0.86 \
     --isolated --allowed-origins http://localhost:3000 --output-dir .playwright-mcp
+  ```
+
+  PowerShell:
+
+  ```powershell
+  claude mcp remove playwright --scope project
+  claude mcp add --scope project playwright -- cmd /c npx -y "@playwright/mcp@0.0.86" --isolated --allowed-origins http://localhost:3000 --output-dir .playwright-mcp
   ```
 
 - **Port 3000 is busy** and Next starts on 3001 instead: the browser is then blocked,
