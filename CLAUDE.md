@@ -26,6 +26,7 @@ npm test             # vitest run
 npm run test:watch
 npx vitest run src/lib/domain/metrics.test.ts   # single file
 npx vitest run -t "F2-2"                         # tests matching a name
+npm run test:e2e     # Playwright E2E (reuses the dev server on :3000, starts one if none)
 ```
 
 ## Stack notes
@@ -86,7 +87,10 @@ npx vitest run -t "F2-2"                         # tests matching a name
 - Test names start with the AC id, e.g. `"F2-2: derives Q4 as FY minus 9M YTD"`.
 - Fixtures are small real SEC JSON excerpts in `src/lib/domain/__fixtures__/`.
 - Adapters in `src/lib/sources/` are mocked in unit tests.
-- Playwright E2E comes later (core flow: search → company page → drill-down → brief).
+- Playwright E2E lives in `e2e/` (`playwright.config.ts`): local Chrome
+  (`channel: "chrome"`, no browser download), 1 worker because every search hits SEC.
+  `e2e/f1-search.spec.ts` covers F1; extend it along the core flow
+  (search → company page → drill-down → brief).
 - Target ≥ 80% line coverage for `src/lib/domain/`.
 
 ## Do / Don't
@@ -103,6 +107,19 @@ npx vitest run -t "F2-2"                         # tests matching a name
 - Store news article bodies — headline, publisher domain, URL and publish time only.
 - Write price predictions or buy/sell language.
 - Change the database schema or this CLAUDE.md without asking me first.
+
+## Extensions
+
+- **`/tdd-ac <AC id>` skill** (`.claude/skills/tdd-ac/`): red → green → refactor for
+  one acceptance criterion, from its GitHub issue to a PR. Why it changed:
+  [CHANGELOG](.claude/skills/tdd-ac/CHANGELOG.md).
+- **Playwright MCP server** (`.mcp.json`, project scope): drives the local Chrome
+  against `http://localhost:3000`. Setup, approval and Windows fixes:
+  [docs/mcp-setup.md](docs/mcp-setup.md).
+- **protect-env hook** (`.claude/hooks/protect-env.mjs`, PreToolUse on
+  Edit|Write|Bash|PowerShell): blocks editing, writing or naming any `.env*` file
+  except `.env.example` (exit 2 with a reason). The Read tool is not hooked; the
+  `deny` rules in `.claude/settings.json` still cover it.
 
 ## Context management
 

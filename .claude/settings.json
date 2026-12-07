@@ -40,5 +40,19 @@
       "PowerShell(git push --force *)",
       "PowerShell(git reset --hard *)"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/protect-env.mjs"]
+          }
+        ]
+      }
+    ]
   }
 }

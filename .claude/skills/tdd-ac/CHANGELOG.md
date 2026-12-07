@@ -45,7 +45,7 @@ Based on the first run, F5-6 (8-K item categories): red `51692c8`, green `673adc
   user merges with a merge commit (not squash), so red and green stay in `main`'s
   history.
 - **Why:** the issues track Sprint 2 progress, so they should close when the work
-  lands. The PR goes through CI and review. A squash merge would erase the red
+  lands. The PR goes through review. A squash merge would erase the red
   commit that proves tests came first.
 
 ### 4. No real data from memory
