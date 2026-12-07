@@ -36,7 +36,16 @@ export interface VerifiedBrief {
 
 /** Marks each event and watch item verified or unverified against the bundle's ids. */
 export function checkSourceIds(brief: Brief, bundleIds: ReadonlySet<string>): VerifiedBrief {
-  void brief;
-  void bundleIds;
-  throw new Error("not implemented: F5-1");
+  const verify = <T extends { source_ids: string[] }>(item: T): Verified<T> => ({
+    ...item,
+    verification: verifyIds(item.source_ids, bundleIds),
+  });
+  return { events: brief.events.map(verify), watch_items: brief.watch_items.map(verify) };
+}
+
+function verifyIds(sourceIds: string[], bundleIds: ReadonlySet<string>): Verification {
+  if (sourceIds.length === 0) return { status: "unverified", reasons: ["no_sources"] };
+  const unknown = new Set(sourceIds.filter((id) => !bundleIds.has(id)));
+  if (unknown.size === 0) return { status: "verified" };
+  return { status: "unverified", reasons: [...unknown].map((id) => `unknown_source:${id}`) };
 }
