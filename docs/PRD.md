@@ -107,6 +107,9 @@ Input bundle: the company's 8-K filings from the last 90 days (item codes, filin
 Output (structured JSON): 3–5 `events` `{title, sentiment: positive|negative|neutral, summary, related_metric?, source_ids[]}` and up to 3 `watch_items` `{text, source_ids[]}`.
 
 - **F5-1** Every event and watch item cites at least one source id, and every cited id exists in the input bundle.
+  - The check takes the parsed brief and the bundle's set of source ids, and returns the same events and watch items, in order, each with `verification`: `{status: "verified"}` or `{status: "unverified", reasons}`.
+  - Reasons: `no_sources` when `source_ids` is empty; `unknown_source:<id>` for each cited id not in the bundle, once per distinct id, in citation order. Ids match exactly (case-sensitive, no trimming).
+  - A failing claim is marked `unverified` (hidden by default, as in F5-2); the rest of the brief is kept.
 - **F5-2 Citation checker.** Every number in an event summary must match (after rounding to the shown precision) a number in one of its cited sources. Claims that fail are marked `unverified` and hidden by default.
 - **F5-3** A brief is generated at most once per company per day; later visits read the cached brief.
 - **F5-4** With no 8-Ks and no news in range, no model call is made and the page says so.
