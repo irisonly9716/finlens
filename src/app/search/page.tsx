@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { Suspense, type JSX } from "react";
+import type { JSX, ReactNode } from "react";
 import { SearchForm } from "@/components/SearchForm";
 import { SearchResults, companyHref } from "@/components/SearchResults";
 import { SecUnavailable } from "@/components/SecUnavailable";
@@ -9,9 +9,25 @@ import { parseSearchQuery } from "./search-params";
 
 export const metadata = { title: "Search · FinLens" };
 
-type SearchParams = Record<string, string | string[] | undefined>;
+// PRD §6: search must work without JavaScript. The page reads searchParams here and has
+// no <Suspense> boundary (and no loading.tsx), so the server sends the results in the
+// first response instead of streaming them behind a fallback that only JavaScript can
+// replace. Removing Suspense is what fixes no-JS search; `instant = false` is what lets
+// Cache Components accept this route blocking on runtime data (searchParams).
+export const instant = false;
 
-async function Results({ searchParams }: { searchParams: Promise<SearchParams> }): Promise<JSX.Element> {
+function Shell({ children }: { children: ReactNode }): JSX.Element {
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 py-12">
+      <h1 className="mb-6 text-2xl font-semibold">Search companies</h1>
+      {children}
+    </main>
+  );
+}
+
+export default async function SearchPage({
+  searchParams,
+}: PageProps<"/search">): Promise<JSX.Element> {
   const query = parseSearchQuery(await searchParams);
 
   let index: CompanyEntry[];
@@ -19,7 +35,11 @@ async function Results({ searchParams }: { searchParams: Promise<SearchParams> }
     index = await getCompanyIndex();
   } catch (error) {
     console.error("Failed to load SEC ticker file", error);
-    return <SecUnavailable />;
+    return (
+      <Shell>
+        <SecUnavailable />
+      </Shell>
+    );
   }
 
   const result = searchCompanies(index, query);
@@ -27,23 +47,11 @@ async function Results({ searchParams }: { searchParams: Promise<SearchParams> }
   if (result.kind === "exact") redirect(companyHref(result.company));
 
   return (
-    <>
+    <Shell>
       <SearchForm defaultValue={query} />
       <div className="mt-6">
         <SearchResults query={query} result={result} />
       </div>
-    </>
-  );
-}
-
-export default function SearchPage({ searchParams }: PageProps<"/search">): JSX.Element {
-  return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 py-12">
-      <h1 className="mb-6 text-2xl font-semibold">Search companies</h1>
-      {/* searchParams is a runtime API: it must be read inside Suspense (cacheComponents). */}
-      <Suspense fallback={<p>Searching…</p>}>
-        <Results searchParams={searchParams} />
-      </Suspense>
-    </main>
+    </Shell>
   );
 }
