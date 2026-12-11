@@ -214,11 +214,11 @@ graph LR
 
 | Sprint | Dates | Scope |
 | --- | --- | --- |
-| 1 | Nov 23 – Dec 1 | Scaffold, CLAUDE.md, F1, F2 domain logic |
-| 2 | Dec 2 – Dec 15 | F2 company page, F3, F5 (brief + checker), F6 (auth + watchlist), CI, deploy, README; F4 last, if time |
+| 1 | Nov 23 – Dec 10 | Scaffold, CLAUDE.md, F1 with its E2E test, F2 domain logic, the F5-6 and F5-1 checks, sprint plans |
+| 2 | Dec 11 – Dec 15 | F5-2 checker, F2 company page, F3, F5 brief, F6 (auth + watchlist), CI, deploy, README; F4 last, if time |
 | Backlog | — | Could-haves as `enhancement` issues with no milestone: F7, the AI brief eval |
 
-Each sprint is a GitHub milestone, and its plan is in `docs/sprints/sprint-N/planning.md`. The first plan had three sprints; on Dec 10 the third was merged into Sprint 2 and the scope was cut to the minimum (reasons in the Sprint 2 plan).
+Each sprint is a GitHub milestone, and its plan is in `docs/sprints/sprint-N/planning.md`. The first plan had three sprints. They became two: Sprint 1 holds all the work done through Dec 10, and Sprint 2 holds the rest, with the scope cut to the minimum (reasons in the Sprint 2 plan).
 
 Final submission: Finals Week (Dec 14–20; exact date on Canvas).
 
