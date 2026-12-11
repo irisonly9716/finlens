@@ -17,7 +17,7 @@ Investors who read fundamentals themselves get their numbers from long filings a
 - **News and filings are scattered.** Material events are in 8-K filings, headlines are on many news sites, and nothing connects them to the numbers.
 - **AI summaries can't be checked.** General chatbots summarize news confidently, but their claims and figures come without sources.
 
-Assumptions to validate with 3+ Mom Test interviews in Sprint 1 (results go in `docs/research/`):
+Assumptions to validate with 3+ Mom Test interviews (not scheduled in the two-sprint plan; results would go in `docs/research/`):
 
 - **A1:** users check a number against its source at least occasionally.
 - **A2:** users compare a company with its peers today, and do it manually.
@@ -48,7 +48,7 @@ Permissions are enforced on the server (route checks and database row-level secu
 | --- | --- | --- |
 | Reported numbers that match the value in their source filing | 100% for the curated companies | Tests against saved SEC companyfacts excerpts (Apple, JPMorgan Chase) |
 | Numbers on the company page with a working source link or formula (F3) | 100% | Playwright E2E test opens the drill-down for every metric of 3 companies |
-| AI brief claims whose cited ids and numbers pass the checker (F5) | ≥ 95% on the eval set; 100% of failing claims hidden | Eval with ~20 saved company bundles (Sprint 3) |
+| AI brief claims whose cited ids and numbers pass the checker (F5) | ≥ 95% on the eval set; 100% of failing claims hidden | Eval with ~20 saved company bundles (backlog) |
 | New users who find a company and open a number's source without help | ≥ 4 of 5, each in ≤ 2 min | Usability test with 5 target users |
 | Company page load | Cached < 1 s; first fetch of a company < 5 s | Playwright timing in CI and Vercel analytics |
 | Line coverage of `src/lib/domain` | ≥ 80% | `npm run test:coverage` in CI |
@@ -179,7 +179,7 @@ Output (structured JSON): 3–5 `events` `{title, sentiment: positive|negative|n
 - **Grounding:** the prompt lists the bundle items with their ids and says to cite ids only; the deterministic checker (F5-1, F5-2) runs on every response before it is saved.
 - **Cost controls:** one brief per company per day (F5-3); a global daily cap on model calls; `max_tokens` set; a spend limit in the Anthropic Console; the key stored only in Vercel and Supabase environment variables.
 - **Failure handling:** a `stop_reason` of `refusal` or `max_tokens` saves no brief, and the page shows the previous brief or a notice.
-- **Eval (Sprint 3):** ~20 saved company bundles; measure the share of cited sources that exist and the share of claims that pass the checker.
+- **Eval (backlog):** ~20 saved company bundles; measure the share of cited sources that exist and the share of claims that pass the checker.
 
 ### 7.3 Architecture diagram
 
@@ -214,9 +214,11 @@ graph LR
 
 | Sprint | Dates | Scope |
 | --- | --- | --- |
-| 1 | Nov 23 – Dec 1 | F1, F2, F3 for ~20 curated companies; interviews; CI |
-| 2 | Dec 2 – Dec 8 | F5 (brief + checker), F6 (auth + watchlist) |
-| 3 | Dec 9 – Dec 15 | F4, F7 if time; security audit; eval; deploy polish; demo |
+| 1 | Nov 23 – Dec 1 | Scaffold, CLAUDE.md, F1, F2 domain logic |
+| 2 | Dec 2 – Dec 15 | F2 company page, F3, F5 (brief + checker), F6 (auth + watchlist), CI, deploy, README; F4 last, if time |
+| Backlog | — | Could-haves as `enhancement` issues with no milestone: F7, the AI brief eval |
+
+Each sprint is a GitHub milestone, and its plan is in `docs/sprints/sprint-N/planning.md`. The first plan had three sprints; on Dec 10 the third was merged into Sprint 2 and the scope was cut to the minimum (reasons in the Sprint 2 plan).
 
 Final submission: Finals Week (Dec 14–20; exact date on Canvas).
 
