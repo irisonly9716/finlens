@@ -25,7 +25,8 @@ export default defineConfig({
       provider: "v8",
       include: ["src/lib/domain/**/*.ts"],
       exclude: ["src/lib/domain/**/*.test.ts", "src/lib/domain/__fixtures__/**"],
-      reporter: ["text", "text-summary"],
+      // html writes coverage/ for the CI artifact; text reporters print to the log.
+      reporter: ["text", "text-summary", "html"],
       thresholds: { lines: 80 },
     },
   },
