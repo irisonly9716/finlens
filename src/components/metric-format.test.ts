@@ -3,12 +3,15 @@ import apple from "@/lib/domain/__fixtures__/aapl-companyfacts.json";
 import { allFacts } from "@/lib/domain/__fixtures__/load-facts";
 import { buildCompanyMetrics } from "@/lib/domain/company-metrics";
 import {
+  factDates,
   formatPercent,
   formatRatio,
   formatUsdMillions,
   formatValue,
+  formulaInWords,
   isDerivedQ4,
   METRIC_ROWS,
+  nameInWords,
   reasonText,
 } from "./metric-format";
 
@@ -80,5 +83,33 @@ describe("F2-2: derived Q4", () => {
     expect(isDerivedQ4(quarters[1].metrics.revenue)).toBe(false);
     expect(isDerivedQ4(quarters[0].metrics.cash)).toBe(false);
     expect(isDerivedQ4(quarters[0].metrics.gross_margin)).toBe(false);
+  });
+});
+
+describe("F3-2: formulas and names in words", () => {
+  it("F3-2: names in words, capitalized", () => {
+    expect(nameInWords("revenue")).toBe("Revenue");
+    expect(nameInWords("capex")).toBe("Capital expenditures");
+    expect(nameInWords("stockholders_equity")).toBe("Stockholders' equity");
+    expect(nameInWords("long_term_debt_current")).toBe("Long-term debt, current portion");
+    expect(nameInWords("operating_cash_flow")).toBe("Operating cash flow");
+  });
+
+  it("F3-2: formulas in words", () => {
+    expect(formulaInWords("gross_profit / revenue")).toBe("Gross profit ÷ Revenue");
+    expect(formulaInWords("operating_cash_flow − capex")).toBe(
+      "Operating cash flow − Capital expenditures",
+    );
+    expect(formulaInWords("long_term_debt + commercial_paper")).toBe(
+      "Long-term debt + Commercial paper",
+    );
+    expect(formulaInWords("total_debt / stockholders_equity")).toBe(
+      "Total debt ÷ Stockholders' equity",
+    );
+  });
+
+  it("F3-1: fact dates: a duration, or a balance as of its date", () => {
+    expect(factDates("2025-09-28", "2026-09-26")).toBe("2025-09-28 to 2026-09-26");
+    expect(factDates(null, "2026-09-26")).toBe("as of 2026-09-26");
   });
 });

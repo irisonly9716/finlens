@@ -107,3 +107,46 @@ describe("MetricsTable", () => {
     expect(screen.queryByRole("list", { name: "Data-quality flags" })).toBeNull();
   });
 });
+
+describe("MetricsTable source links (F3)", () => {
+  function renderLinked(periods: readonly MetricsPeriod[], ticker: string): HTMLTableElement {
+    render(<MetricsTable id="t" title="Fiscal years" periods={periods} ticker={ticker} />);
+    return screen.getByRole("table");
+  }
+
+  it("F3-1: every shown value links to its source page, with the metric and period in its name", () => {
+    const table = renderLinked(appleMetrics.years, "AAPL");
+    const link = within(cell(table, "Revenue", 0)).getByRole("link");
+    expect(link.getAttribute("href")).toBe("/company/AAPL/FY2026/revenue");
+    expect(link.getAttribute("aria-label")).toBe("Revenue, FY2026: 478,834 $M, view source");
+    expect(link.textContent).toBe("478,834");
+    expect(link.className).toContain("focus-visible:outline-2");
+
+    const margin = within(cell(table, "Gross margin", 0)).getByRole("link");
+    expect(margin.getAttribute("href")).toBe("/company/AAPL/FY2026/gross_margin");
+    expect(margin.getAttribute("aria-label")).toMatch(/^Gross margin, FY2026: \d+\.\d%, view source$/);
+
+    // 12 metrics × 5 years, all reported for Apple.
+    expect(within(table).getAllByRole("link")).toHaveLength(60);
+  });
+
+  it("F3-2: a derived Q4 links only its digits; \"derived\" stays outside the link", () => {
+    const table = renderLinked(appleMetrics.quarters, "AAPL");
+    const revenue = cell(table, "Revenue", 0);
+    const link = within(revenue).getByRole("link");
+    expect(link.textContent).toBe("114,477");
+    expect(link.getAttribute("aria-label")).toBe("Revenue, Q4 FY2026: 114,477 $M, view source");
+    expect(link.getAttribute("href")).toBe("/company/AAPL/FY2026Q4/revenue");
+    expect(revenue.textContent).toBe("114,477derived");
+  });
+
+  it("F2-4: a missing value has no link (JPMorgan FY2025 gross profit)", () => {
+    const table = renderLinked(jpmMetrics.years, "JPM");
+    expect(within(cell(table, "Gross profit", 0)).queryByRole("link")).toBeNull();
+    expect(cell(table, "Gross profit", 0).textContent).toBe("—no data");
+    const missing = within(table)
+      .getAllByRole("cell")
+      .filter((c) => c.textContent?.startsWith("—"));
+    expect(within(table).getAllByRole("link")).toHaveLength(60 - missing.length);
+  });
+});

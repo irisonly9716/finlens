@@ -47,7 +47,7 @@ Permissions are enforced on the server (route checks and database row-level secu
 | Metric | Target | How we measure it |
 | --- | --- | --- |
 | Reported numbers that match the value in their source filing | 100% for the curated companies | Tests against saved SEC companyfacts excerpts (Apple, JPMorgan Chase) |
-| Numbers on the company page with a working source link or formula (F3) | 100% | Playwright E2E test opens the drill-down for every metric of 3 companies |
+| Numbers on the company page with a working source link or formula (F3) | 100% | Playwright E2E requests the source page of every number shown for 3 companies (AAPL, JPM, MSFT) and checks its sec.gov link format or formula; one filing link per company is opened on sec.gov |
 | AI brief claims whose cited ids and numbers pass the checker (F5) | ≥ 95% on the eval set; 100% of failing claims hidden | Eval with ~20 saved company bundles (backlog) |
 | New users who find a company and open a number's source without help | ≥ 4 of 5, each in ≤ 2 min | Usability test with 5 target users |
 | Company page load | Cached < 1 s; first fetch of a company < 5 s | Playwright timing in CI and Vercel analytics |
@@ -142,7 +142,7 @@ Output (structured JSON): 3–5 `events` `{title, sentiment: positive|negative|n
 
 ## 6. UI/UX requirements
 
-- **Main screens:** home with search; search results (with the F1-3 empty state); company page (metrics by year and quarter, flags, peer percentiles, AI brief); source drill-down panel; sign in and sign up; watchlist; admin data-quality page.
+- **Main screens:** home with search; search results (with the F1-3 empty state); company page (metrics by year and quarter, flags, peer percentiles, AI brief); source drill-down page (one per number, server-rendered so it works without JavaScript); sign in and sign up; watchlist; admin data-quality page.
 - **The company page is the focus:** company name, ticker, CIK and the latest fiscal year's numbers are visible without scrolling.
 - **Numbers are clear:** units are shown (USD millions), periods use fiscal labels such as `FY2025` and `Q2 FY2025`, derived values say "derived", and a missing value shows "—" with its reason, never `0`.
 - **Trust is visible:** every number opens its source; the brief always shows the disclaimer; headlines always show "News via the GDELT Project" with a link.
@@ -168,7 +168,7 @@ Output (structured JSON): 3–5 `events` `{title, sentiment: positive|negative|n
   - `data.sec.gov/submissions/CIK##########.json` — name, SIC code, recent filings (form, date, accession number, primary document, 8-K items).
   - `data.sec.gov/api/xbrl/companyfacts/CIK##########.json` — every XBRL fact with value, period, `fy`, `fp`, form, filing date and accession number.
   - `data.sec.gov/api/xbrl/frames/...` — one concept across all companies for one period (peers). `CY2025` = annual, `CY2025Q1` = one quarter's duration, `CY2025Q1I` = a point-in-time (balance-sheet) value at quarter end.
-  - Filing link: `https://www.sec.gov/Archives/edgar/data/{CIK}/{accession without dashes}/{primaryDocument}`.
+  - Filing link: the filing index page `https://www.sec.gov/Archives/edgar/data/{CIK without leading zeros}/{accession without dashes}/{accession}-index.htm`, built from the companyfacts accession number alone (no extra request; the submissions API's `recent` list holds only about the last 1,000 filings, so a big filer's older 10-Ks would need more requests to find a `primaryDocument`). The CIK is the company's, not the accession prefix, which is sometimes a filing agent's.
 - **News headlines — GDELT DOC 2.0 API.** Chosen because its terms allow public, unrestricted use and redistribution ("academic, commercial, or governmental"), which a deployed app needs.
   - Every page that shows GDELT headlines shows "News via the GDELT Project" with a link.
   - There is no ticker filter: query the exact company name as a phrase with `sourcelang:english`, and drop results whose title does not contain the name.
