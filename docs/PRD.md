@@ -154,7 +154,7 @@ Output (structured JSON): 3–5 `events` `{title, sentiment: positive|negative|n
 | Area | Requirement |
 | --- | --- |
 | Stack | Next.js 16 (App Router, Cache Components) + TypeScript (strict) + Tailwind CSS 4; Zod for validation; Supabase (PostgreSQL, Auth); deployed on Vercel. |
-| Architecture | Pure business logic in `src/lib/domain` (no I/O, no clock); thin adapters for SEC, GDELT and Claude in `src/lib/sources`; every external call runs on the server; pages load data per request inside `<Suspense>`. |
+| Architecture | Pure business logic in `src/lib/domain` (no I/O, no clock); thin adapters for SEC, GDELT and Claude in `src/lib/sources`; every external call runs on the server; pages load data per request inside `<Suspense>`, except pages that must work without JavaScript (search, company page), which render their data in the first response without `<Suspense>` and set `instant = false` (streamed content stays hidden without JavaScript). |
 | Data | SEC responses cached with `"use cache"` + `cacheLife('days')`, later persisted by a daily Vercel Cron job. Draft tables: `companies`, `facts_cache`, `metrics`, `filings`, `news_items`, `briefs`, `watchlists`, `concept_overrides`, `data_issues`. Schema changes only through migration files. |
 | Auth | Supabase Auth with email and password; row-level security on every user-owned table. |
 | Security | Secrets only in environment variables (`.env.example` lists names only); `SEC_USER_AGENT` and the Anthropic key are server-only; Zod validation on every route input; rate limiting on API routes; `npm audit` and secret scanning in CI. |
