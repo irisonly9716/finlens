@@ -90,11 +90,16 @@ function matches(value: number, shown: ShownNumber): boolean {
   const exact = toDecimal(Math.abs(value));
   if (!exact) return false;
   const shift = exact.exponent - shown.exponent;
-  if (shift >= 0) return exact.mantissa * BigInt(10) ** BigInt(shift) === shown.mantissa;
-  const unit = BigInt(10) ** BigInt(-shift);
+  if (shift >= 0) return exact.mantissa * pow10(shift) === shown.mantissa;
+  const unit = pow10(-shift);
   const quotient = exact.mantissa / unit;
-  const rounded = BigInt(2) * (exact.mantissa % unit) >= unit ? quotient + BigInt(1) : quotient;
+  const remainder = exact.mantissa % unit;
+  const rounded = remainder * BigInt(2) >= unit ? quotient + BigInt(1) : quotient;
   return rounded === shown.mantissa;
+}
+
+function pow10(n: number): bigint {
+  return BigInt(10) ** BigInt(n);
 }
 
 /** A finite non-negative number as `mantissa × 10^exponent`, from its shortest decimal form. */
