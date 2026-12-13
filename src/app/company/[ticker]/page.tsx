@@ -1,13 +1,11 @@
-import { redirect } from "next/navigation";
 import type { JSX, ReactNode } from "react";
 import { companyHref } from "@/components/SearchResults";
 import { MetricsTable } from "@/components/MetricsTable";
 import { SecUnavailable } from "@/components/SecUnavailable";
 import { buildCompanyMetrics, type CompanyMetrics } from "@/lib/domain/company-metrics";
-import { searchCompanies, type CompanyEntry } from "@/lib/domain/company-search";
 import { Q4_FORMULA } from "@/lib/domain/derived-q4";
 import { getCompanyFacts } from "@/lib/sources/company-facts";
-import { getCompanyIndex } from "@/lib/sources/company-index";
+import { resolveCompany } from "../resolve-company";
 
 // PRD §6: the company page must work without JavaScript. Like /search (0e2afac), the
 // page awaits params and its data itself, with no <Suspense> boundary (and no
@@ -16,14 +14,6 @@ import { getCompanyIndex } from "@/lib/sources/company-index";
 // then redirects with a real 307. `instant = false` lets Cache Components accept this
 // route blocking on runtime data (params).
 export const instant = false;
-
-function safeDecode(segment: string): string {
-  try {
-    return decodeURIComponent(segment);
-  } catch {
-    return segment; // malformed %-escape: search for it as typed
-  }
-}
 
 function Shell({ children }: { children: ReactNode }): JSX.Element {
   return (
@@ -65,26 +55,15 @@ async function KeyMetrics({ cik }: { cik: string }): Promise<JSX.Element> {
 export default async function CompanyPage({
   params,
 }: PageProps<"/company/[ticker]">): Promise<JSX.Element> {
-  const ticker = safeDecode((await params).ticker);
-
-  let index: CompanyEntry[];
-  try {
-    index = await getCompanyIndex();
-  } catch (error) {
-    console.error("Failed to load SEC ticker file", error);
+  // Unknown ticker → the F1-3 search empty state; /company/aapl → /company/AAPL.
+  const company = await resolveCompany((await params).ticker, companyHref);
+  if (company === null) {
     return (
       <Shell>
         <SecUnavailable />
       </Shell>
     );
   }
-
-  const result = searchCompanies(index, ticker);
-  // Unknown ticker → the F1-3 empty state with suggestions, not a 404.
-  if (result.kind !== "exact") redirect(`/search?q=${encodeURIComponent(ticker)}`);
-  const company = result.company;
-  // Canonical URL uses the SEC spelling: /company/aapl → /company/AAPL, BRK.B → BRK-B.
-  if (company.ticker !== ticker) redirect(companyHref(company));
 
   return (
     <Shell>
