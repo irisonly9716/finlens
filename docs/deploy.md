@@ -31,8 +31,8 @@ empty.
 | Name | Production | Preview | Development | Exposure | Vercel type | Value comes from | Added in |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `SEC_USER_AGENT` | ✓ | ✓ | — (`.env.local`) | server-only | Secret | `FinLens/0.1 (CS 6983 project; <contact email>)` | #19 |
-| `NEXT_PUBLIC_SUPABASE_URL` | ✓ | ✓ | — (`.env.local`) | public: inlined into the client bundle at build time | Config | Supabase → project → **Connect** | #19 |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | ✓ | ✓ | — (`.env.local`) | public: RLS decides what it can read | Config | Supabase → **Settings → API Keys** → Publishable key (`sb_publishable_…`) | #19 |
+| `NEXT_PUBLIC_SUPABASE_URL` | ✓ | ✓ | — (`.env.local`) | public: inlined into the client bundle at build time | Secret (Vercel's default; Config would also be fine) | Supabase → project → **Connect** | #19 |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | ✓ | ✓ | — (`.env.local`) | public: RLS decides what it can read | Secret (Vercel's default; Config would also be fine) | Supabase → **Settings → API Keys** → Publishable key (`sb_publishable_…`) | #19 |
 | `SUPABASE_SECRET_KEY` | — | — | — | server-only: bypasses RLS | Secret | Supabase → **Settings → API Keys** → Secret keys (`sb_secret_…`) | when the cron refresh or admin page needs it (not yet) |
 | `ANTHROPIC_API_KEY` | ✓ | ✓ | — | server-only | Secret | Anthropic Console | #17 |
 | `ANTHROPIC_MODEL` | optional | optional | — | server-only | Config | defaults to `claude-opus-5-5` | #17 |
@@ -40,6 +40,23 @@ empty.
 - **Types:** the dashboard offers **Config** (readable) or **Secret** (write-only
   after saving). Older docs call Secret "Sensitive".
   ([Sensitive environment variables](https://vercel.com/docs/environment-variables/sensitive-environment-variables))
+- **All three variables are Secret on this project.** Secret is Vercel's default type
+  for Production and Preview (Development defaults to Config), per the type table in
+  the [CLI `env` docs](https://vercel.com/docs/cli/env). That's a platform default,
+  not a team policy: the old "Enforce Sensitive Environment Variables" team policy is
+  deprecated. The two `NEXT_PUBLIC_SUPABASE_*` values are public anyway, so Config
+  would also be fine. It only makes them readable in the dashboard. A saved Secret
+  "cannot [be converted] to Config in place": you delete it, add it again as
+  Config, and redeploy.
+- **Secret and build time (`NEXT_PUBLIC_*`):** Vercel's docs don't say outright that
+  Secret values are available during the build. Next.js needs that for #16 to inline
+  the Supabase URL and key into the client bundle. The docs imply it: "During builds,
+  if a Secret environment variable value is 32 characters or longer and appears in
+  build logs, Vercel replaces the value with `[REDACTED]`"
+  ([Sensitive environment variables → Build log redaction](https://vercel.com/docs/environment-variables/sensitive-environment-variables)).
+  Nothing reads these variables yet, so it can't be checked on this deploy. **#16
+  should confirm it** on its preview: the Supabase URL appears in a
+  `/_next/static/chunks/*.js` file. If it doesn't, switch the two variables to Config.
 - **Changes need a redeploy.** A variable change applies only to new deployments:
   Deployments → latest → ⋯ → **Redeploy**. `NEXT_PUBLIC_*` values are inlined at
   build time, so they need a fresh build.
