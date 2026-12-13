@@ -85,6 +85,8 @@ const INPUT_NAMES: Readonly<Record<string, string>> = {
   capex: "capital expenditures",
   stockholders_equity: "stockholders' equity",
   long_term_debt: "long-term debt",
+  long_term_debt_current: "long-term debt, current portion",
+  long_term_debt_noncurrent: "long-term debt, noncurrent portion",
 };
 
 function inputName(name: string): string {
@@ -104,4 +106,25 @@ export function isDerivedQ4(result: MetricResult): boolean {
   if (result.formula !== null) return false;
   const input = result.inputs[result.metric];
   return input !== undefined && "derived" in input && input.derived;
+}
+
+/** An input or metric name in words, capitalized: "Capital expenditures". */
+export function nameInWords(name: string): string {
+  const words = inputName(name);
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+const OPERATORS_IN_WORDS: Readonly<Record<string, string>> = { "/": "÷", "−": "−", "+": "+" };
+
+/** A formula in words (F3-2): "gross_profit / revenue" → "Gross profit ÷ Revenue". */
+export function formulaInWords(formula: string): string {
+  return formula
+    .split(" ")
+    .map((token) => OPERATORS_IN_WORDS[token] ?? nameInWords(token))
+    .join(" ");
+}
+
+/** A fact's dates (F3-1): "2025-09-28 to 2026-09-26", or "as of 2026-09-26" for a balance. */
+export function factDates(start: string | null, end: string): string {
+  return start === null ? `as of ${end}` : `${start} to ${end}`;
 }
