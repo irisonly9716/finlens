@@ -35,7 +35,7 @@ export async function AuthPage({
         <>
           <SignedInAs email={user.email} />
           <p>
-            <Link href={next} className="underline">
+            <Link href={next} prefetch={false} className="underline">
               Continue to {next === "/watchlist" ? "your watchlist" : next}
             </Link>
           </p>

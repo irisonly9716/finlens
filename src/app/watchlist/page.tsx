@@ -39,11 +39,11 @@ export default async function WatchlistPage(): Promise<JSX.Element> {
       <Shell>
         <p>Your watchlist is private. Sign in to see it.</p>
         <p>
-          <Link href="/sign-in?next=%2Fwatchlist" className="underline">
+          <Link href="/sign-in?next=%2Fwatchlist" prefetch={false} className="underline">
             Sign in
           </Link>{" "}
           or{" "}
-          <Link href="/sign-up" className="underline">
+          <Link href="/sign-up" prefetch={false} className="underline">
             create an account
           </Link>
           .

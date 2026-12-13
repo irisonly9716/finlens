@@ -15,7 +15,7 @@ export function SiteHeader(): JSX.Element {
         <Link href="/" className="font-semibold">
           FinLens
         </Link>
-        <Link href="/watchlist" className="underline">
+        <Link href="/watchlist" prefetch={false} className="underline">
           Watchlist
         </Link>
       </nav>

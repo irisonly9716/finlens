@@ -85,11 +85,11 @@ export function AuthForm({
       <p className="text-sm">
         {signingUp ? (
           <>
-            Already have an account? <Link href={withNext("/sign-in", next)} className="underline">Sign in</Link>
+            Already have an account? <Link href={withNext("/sign-in", next)} prefetch={false} className="underline">Sign in</Link>
           </>
         ) : (
           <>
-            No account yet? <Link href={withNext("/sign-up", next)} className="underline">Create one</Link>
+            No account yet? <Link href={withNext("/sign-up", next)} prefetch={false} className="underline">Create one</Link>
           </>
         )}
       </p>
