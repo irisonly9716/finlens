@@ -1,11 +1,15 @@
-import Form from "next/form";
 import type { JSX } from "react";
 import { MAX_QUERY_LENGTH } from "@/app/search/search-params";
 
-/** GET form to /search?q=... (client navigation with JS, plain form without). */
+/**
+ * GET form to the /go route handler, which answers with a real 307: an exact ticker
+ * → /company/TICKER, anything else → /search?q=… (#33). A plain <form>, not next/form:
+ * next/form navigates on the client and prefetches its action, which is meant for a
+ * page, not a route handler. Same behavior with or without JavaScript (PRD §6).
+ */
 export function SearchForm({ defaultValue = "" }: { defaultValue?: string }): JSX.Element {
   return (
-    <Form action="/search" role="search" className="flex w-full gap-2">
+    <form action="/go" method="get" role="search" className="flex w-full gap-2">
       <label htmlFor="company-search" className="sr-only">
         Ticker or company name
       </label>
@@ -25,6 +29,6 @@ export function SearchForm({ defaultValue = "" }: { defaultValue?: string }): JS
       >
         Search
       </button>
-    </Form>
+    </form>
   );
 }

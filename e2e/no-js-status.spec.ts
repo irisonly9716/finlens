@@ -76,3 +76,51 @@ test.describe("#33: ticker case is redirected before rendering (F1-1)", () => {
     });
   });
 });
+
+test.describe("#33: search redirects through the /go route handler (F1-1)", () => {
+  for (const [path, location] of [
+    ["/go?q=AAPL", "/company/AAPL"],
+    ["/go?q=aapl", "/company/AAPL"],
+    ["/go?q=apple", "/search?q=apple"],
+    ["/go?q=", "/search"],
+  ] as const) {
+    test(`F1-1: ${path} is a 307 to ${location}`, async ({ request }) => {
+      expect(await statusOf(request, path)).toEqual({ status: 307, location });
+    });
+  }
+
+  test("F1-1: /search?q=AAPL is a 200 that lists the exact match", async ({ request }) => {
+    expect(await statusOf(request, "/search?q=AAPL")).toEqual({ status: 200, location: null });
+  });
+
+  test.describe("without JavaScript", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("F1-1: the home form sends \"AAPL\" through /go to the company page", async ({ page }) => {
+      await page.goto("/");
+      await expect(page.getByRole("search")).toHaveAttribute("action", "/go");
+      const field = page.getByLabel("Ticker or company name");
+      await field.fill("AAPL");
+      await field.press("Enter");
+      await expect(page).toHaveURL(/\/company\/AAPL$/, { timeout: LOAD_TIMEOUT });
+      await expectCompanyPage(page, "AAPL");
+    });
+
+    test("F1-1: /go?q=apple lands on the name matches", async ({ page }) => {
+      await page.goto("/go?q=apple");
+      await expect(page).toHaveURL(/\/search\?q=apple$/);
+      await expect(
+        page.getByRole("list", { name: "Search results" }).getByRole("link", { name: /AAPL/ }),
+      ).toHaveAttribute("href", "/company/AAPL", { timeout: LOAD_TIMEOUT });
+    });
+
+    test("F1-1: /search?q=AAPL lists AAPL first", async ({ page }) => {
+      await page.goto("/search?q=AAPL");
+      await expect(page).toHaveURL(/\/search\?q=AAPL$/);
+      await expect(page.getByRole("heading", { name: "Ticker match for “AAPL”" })).toBeVisible();
+      await expect(
+        page.getByRole("list", { name: "Search results" }).getByRole("link").first(),
+      ).toHaveAttribute("href", "/company/AAPL");
+    });
+  });
+});

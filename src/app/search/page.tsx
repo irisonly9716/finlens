@@ -1,7 +1,6 @@
-import { redirect } from "next/navigation";
 import type { JSX, ReactNode } from "react";
 import { SearchForm } from "@/components/SearchForm";
-import { SearchResults, companyHref } from "@/components/SearchResults";
+import { SearchResults } from "@/components/SearchResults";
 import { SecUnavailable } from "@/components/SecUnavailable";
 import { searchCompanies, type CompanyEntry } from "@/lib/domain/company-search";
 import { getCompanyIndex } from "@/lib/sources/company-index";
@@ -14,6 +13,9 @@ export const metadata = { title: "Search · FinLens" };
 // first response instead of streaming them behind a fallback that only JavaScript can
 // replace. Removing Suspense is what fixes no-JS search; `instant = false` is what lets
 // Cache Components accept this route blocking on runtime data (searchParams).
+// The page never redirects: the prerendered shell fixes the status at 200, so a
+// redirect() here would only work with JavaScript (#33). The search form goes through
+// the /go route handler, which redirects an exact ticker with a real 307.
 export const instant = false;
 
 function Shell({ children }: { children: ReactNode }): JSX.Element {
@@ -43,8 +45,6 @@ export default async function SearchPage({
   }
 
   const result = searchCompanies(index, query);
-  // F1-1: an exact ticker hit goes straight to the company page.
-  if (result.kind === "exact") redirect(companyHref(result.company));
 
   return (
     <Shell>

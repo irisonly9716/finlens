@@ -44,7 +44,13 @@ export function SearchResults({
       return <p>Enter a ticker (e.g. AAPL) or the start of a company name.</p>;
 
     case "exact":
-      return <CompanyList companies={[result.company]} label="Search results" />;
+      // A direct /search?q=AAPL (the form goes through /go, which redirects instead).
+      return (
+        <section>
+          <h2 className="mb-2 text-lg font-semibold">Ticker match for “{query}”</h2>
+          <CompanyList companies={[result.company]} label="Search results" />
+        </section>
+      );
 
     case "matches":
       return (
