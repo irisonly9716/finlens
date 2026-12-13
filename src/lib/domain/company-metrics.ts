@@ -5,7 +5,7 @@
 // in the data.
 import type { ConceptOverrides } from "./concept-resolution";
 import { checkGrossProfit, type ConsistencyCheck } from "./consistency";
-import { buildFiscalCalendar, periodKey } from "./fiscal-periods";
+import { buildFiscalCalendar, periodKey, type FiscalPeriodKind } from "./fiscal-periods";
 import { computeMetrics, type CanonicalMetric, type MetricResult } from "./metrics";
 import { latestByPeriod } from "./restatements";
 import type { XbrlFact } from "./xbrl-facts";
@@ -38,7 +38,12 @@ export interface CompanyMetricsOptions {
 export const DEFAULT_PERIOD_COUNTS: CompanyMetricsOptions = { years: 5, quarters: 4 };
 
 type ShownFp = MetricsPeriod["fp"];
-const QUARTER_FPS: readonly ShownFp[] = ["Q1", "Q2", "Q3", "Q4"];
+type QuarterFp = Exclude<ShownFp, "FY">;
+const QUARTER_FPS: readonly QuarterFp[] = ["Q1", "Q2", "Q3", "Q4"];
+
+function isQuarter(fp: FiscalPeriodKind): fp is QuarterFp {
+  return (QUARTER_FPS as readonly string[]).includes(fp);
+}
 
 /** The last fiscal years and quarters of canonical metrics for one company. */
 export function buildCompanyMetrics(
@@ -51,12 +56,10 @@ export function buildCompanyMetrics(
   // A fiscal year is shown once it has an annual (duration) value; its Q4 is then
   // available too, reported or derived (F2-2). Q1–Q3 come from quarter values.
   const years = new Set<number>();
-  const quarters = new Map<string, { fy: number; fp: ShownFp }>();
+  const quarters = new Map<string, { fy: number; fp: QuarterFp }>();
   for (const { period } of values) {
     if (period.fp === "FY" && !period.instant) years.add(period.fy);
-    if (QUARTER_FPS.includes(period.fp as ShownFp)) {
-      quarters.set(period.key, { fy: period.fy, fp: period.fp as ShownFp });
-    }
+    if (isQuarter(period.fp)) quarters.set(period.key, { fy: period.fy, fp: period.fp });
   }
   for (const fy of years) quarters.set(periodKey(fy, "Q4"), { fy, fp: "Q4" });
 
