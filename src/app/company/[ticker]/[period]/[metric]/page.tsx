@@ -1,39 +1,42 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import type { JSX, ReactNode } from "react";
 import { formatValue, METRIC_ROWS, reasonText, UNIT_SUFFIX } from "@/components/metric-format";
 import { SecUnavailable } from "@/components/SecUnavailable";
+import { SourceNotFound } from "@/components/SourceNotFound";
 import { SourceTrailView } from "@/components/SourceTrail";
 import { UnknownCompany } from "@/components/UnknownCompany";
 import { companyHref } from "@/components/SearchResults";
-import type { SourceTrailResult } from "@/lib/domain/source-trail";
-import { buildSourceTrail, parseSourceParams, sourcePagePath } from "@/lib/domain/source-trail";
-import { getCompanyFacts } from "@/lib/sources/company-facts";
-import { lookupCompany } from "../../../resolve-company";
+import { sourcePagePath } from "@/lib/domain/source-trail";
+import { loadSourcePage } from "./load-source-page";
 
 // F3 source drill-down, one page per number. Same loading pattern as the company page
 // (PRD §6, works without JavaScript): no <Suspense>, no loading.tsx, `instant = false`,
 // so the content comes in the first response. The status is still fixed at 200 by the
-// prerendered shell (#33): ticker case is redirected in src/proxy.ts, and notFound()
-// shows the not-found message with 200 and a noindex tag.
+// prerendered shell (#33): ticker case is redirected in src/proxy.ts, and a missing
+// source page or an unknown ticker is rendered in place (200, noindex). notFound()
+// isn't used: its UI would only reach the page through JavaScript.
 export const instant = false;
 
-/** Canonical link to the SEC spelling of the ticker (BRKB → BRK-B); an unknown ticker is noindex. */
+/** Canonical link to the SEC spelling of the ticker (BRKB → BRK-B); not-found states are noindex. */
 export async function generateMetadata({
   params,
 }: PageProps<"/company/[ticker]/[period]/[metric]">): Promise<Metadata> {
   const title = "Source · FinLens";
-  const { ticker, period, metric } = await params;
-  const parsed = parseSourceParams(period, metric);
-  if (parsed.error) return { title };
-  const lookup = await lookupCompany(ticker);
-  if (lookup.kind === "not_found") return { title: "Unknown ticker · FinLens", robots: { index: false } };
-  if (lookup.kind !== "found") return { title };
-  return {
-    title,
-    alternates: { canonical: sourcePagePath(lookup.company.ticker, parsed.key, parsed.metric) },
-  };
+  const data = await loadSourcePage(await params);
+  switch (data.kind) {
+    case "trail":
+      return {
+        title,
+        alternates: { canonical: sourcePagePath(data.company.ticker, data.trail.key, data.trail.metric) },
+      };
+    case "not_found":
+      return { title: "Source page not found · FinLens", robots: { index: false } };
+    case "unknown_company":
+      return { title: "Unknown ticker · FinLens", robots: { index: false } };
+    default:
+      return { title };
+  }
 }
 
 const LINK =
@@ -50,44 +53,37 @@ function Shell({ children }: { children: ReactNode }): JSX.Element {
 export default async function SourcePage({
   params,
 }: PageProps<"/company/[ticker]/[period]/[metric]">): Promise<JSX.Element> {
-  const { ticker, period, metric } = await params;
-  // Bad period or metric → the not-found message before any SEC request.
-  const parsed = parseSourceParams(period, metric);
-  if (parsed.error) notFound();
-
-  const lookup = await lookupCompany(ticker);
-  if (lookup.kind === "sec_unavailable") {
-    return (
-      <Shell>
-        <SecUnavailable />
-      </Shell>
-    );
+  const data = await loadSourcePage(await params);
+  switch (data.kind) {
+    case "not_found":
+      return (
+        <Shell>
+          <SourceNotFound />
+        </Shell>
+      );
+    // F1-3: an unknown ticker shows the search empty state in place (200, noindex).
+    case "unknown_company":
+      return (
+        <Shell>
+          <UnknownCompany query={data.query} result={data.result} />
+        </Shell>
+      );
+    case "sec_unavailable":
+      return (
+        <Shell>
+          <SecUnavailable />
+        </Shell>
+      );
+    case "facts_unavailable":
+      return (
+        <Shell>
+          <p role="status">
+            Financial data from SEC is temporarily unavailable. Please try again in a few minutes.
+          </p>
+        </Shell>
+      );
   }
-  // F1-3: an unknown ticker shows the search empty state in place (200, noindex).
-  if (lookup.kind === "not_found") {
-    return (
-      <Shell>
-        <UnknownCompany query={lookup.query} result={lookup.result} />
-      </Shell>
-    );
-  }
-  const { company } = lookup;
-
-  let trail: SourceTrailResult;
-  try {
-    trail = buildSourceTrail(await getCompanyFacts(company.cik), company.cik, parsed.key, parsed.metric);
-  } catch (error) {
-    console.error(`Failed to load SEC companyfacts for CIK ${company.cik}`, error);
-    return (
-      <Shell>
-        <p role="status">
-          Financial data from SEC is temporarily unavailable. Please try again in a few minutes.
-        </p>
-      </Shell>
-    );
-  }
-  // A valid period with no data at all for this company (e.g. FY1990) → not found.
-  if (trail.kind === "no_data") notFound();
+  const { company, trail } = data;
 
   const row = METRIC_ROWS.find((r) => r.metric === trail.metric);
   const metricLabel = row?.label ?? trail.metric;

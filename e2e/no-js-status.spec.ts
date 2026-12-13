@@ -155,3 +155,30 @@ test.describe("#33: an unknown ticker shows the F1-3 empty state in place", () =
     }
   });
 });
+
+test.describe("#33: a missing source page shows the not-found message with 200 + noindex", () => {
+  // PRD §6: the streamed not-found keeps the shell's 200 (loading.md, "Status codes").
+  for (const path of ["/company/AAPL/FY1990/revenue", "/company/AAPL/FY2025/bogus"]) {
+    test(`F3: ${path} is a 200 with the not-found message and noindex`, async ({ request }) => {
+      const response = await request.get(path, { maxRedirects: 0 });
+      expect(response.status()).toBe(200);
+      const html = await response.text();
+      expect(html).toContain("Source page not found");
+      expect(html).toContain(NOINDEX);
+    });
+  }
+
+  test.describe("without JavaScript", () => {
+    test.use({ javaScriptEnabled: false });
+
+    for (const path of ["/company/AAPL/FY1990/revenue", "/company/AAPL/FY2025/bogus"]) {
+      test(`F3: ${path} shows the not-found message`, async ({ page }) => {
+        await page.goto(path);
+        await expect(page.getByRole("heading", { name: "Source page not found" })).toBeVisible({
+          timeout: LOAD_TIMEOUT,
+        });
+        await expect(page.locator('meta[name="robots"][content="noindex"]').first()).toBeAttached();
+      });
+    }
+  });
+});
