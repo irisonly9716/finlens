@@ -24,7 +24,7 @@ function Shell({ children }: { children: ReactNode }): JSX.Element {
 }
 
 /** The F2 tables, or a notice when SEC data can't be loaded or has no XBRL facts. */
-async function KeyMetrics({ cik }: { cik: string }): Promise<JSX.Element> {
+async function KeyMetrics({ cik, ticker }: { cik: string; ticker: string }): Promise<JSX.Element> {
   let metrics: CompanyMetrics;
   try {
     metrics = buildCompanyMetrics(await getCompanyFacts(cik));
@@ -41,12 +41,12 @@ async function KeyMetrics({ cik }: { cik: string }): Promise<JSX.Element> {
   }
   return (
     <>
-      <MetricsTable id="fiscal-years" title="Fiscal years" periods={metrics.years} />
-      <MetricsTable id="quarters" title="Quarters" periods={metrics.quarters} />
+      <MetricsTable id="fiscal-years" title="Fiscal years" periods={metrics.years} ticker={ticker} />
+      <MetricsTable id="quarters" title="Quarters" periods={metrics.quarters} ticker={ticker} />
       <p className="mt-6 text-sm text-zinc-600 dark:text-zinc-400">
         Periods are the company&apos;s fiscal years and quarters. When a fourth quarter is not
-        reported, it is derived as {Q4_FORMULA} and marked &ldquo;derived&rdquo;. Source: SEC
-        EDGAR XBRL financial data; the latest filing wins when a period is restated.
+        reported, it is derived as {Q4_FORMULA} and marked &ldquo;derived&rdquo;. Select a number to see
+        the filing it came from or its formula. Source: SEC EDGAR XBRL financial data; the latest filing wins when a period is restated.
       </p>
     </>
   );
@@ -71,7 +71,7 @@ export default async function CompanyPage({
         {company.name} <span className="font-mono text-zinc-600 dark:text-zinc-400">({company.ticker})</span>
       </h1>
       <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">CIK {company.cik}</p>
-      <KeyMetrics cik={company.cik} />
+      <KeyMetrics cik={company.cik} ticker={company.ticker} />
     </Shell>
   );
 }
