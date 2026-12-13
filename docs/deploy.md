@@ -73,9 +73,34 @@ empty.
 ## Supabase
 
 - Project `finlens`, Free plan, region **East US (North Virginia)**.
-- No tables yet: the first migration (`watchlists` + RLS) comes with #16. Previews
-  share the production project, and RLS on every user-owned table keeps user data
-  separate.
+- Tables: `watchlists` (#16), owner-only through row-level security. Previews share
+  the production project, and RLS on every user-owned table keeps user data separate.
+- **CI uses the production project too:** there's only one. The E2E job signs in as
+  two dedicated test users and touches only those users' own rows.
+
+### Database migrations
+
+Schema changes live only in `supabase/migrations/<YYYYMMDDHHmmss>_<name>.sql`, one
+file per change, and are never edited after they're applied. There's no Supabase CLI
+in this repo, so the project owner applies each one by hand in the dashboard:
+
+1. Open Supabase → project `finlens` → **SQL Editor** → **New query**.
+2. Paste the whole migration file from the repo (for #16:
+   `supabase/migrations/20261213120000_watchlists.sql`) and click **Run**. If it
+   reports an error, don't run it again as is: check in the Table Editor what was
+   created, and ask before changing anything.
+3. Check the result:
+   - **Table Editor** → `watchlists` shows **RLS enabled**.
+   - **Authentication → Policies** lists `watchlists_select_own`,
+     `watchlists_insert_own` and `watchlists_delete_own`.
+4. Record it in the PR description: the file name and the date it was applied.
+
+Apply a migration before deploying the code that needs it. Merging to `main` deploys
+production, which reads the same database.
+
+| Migration | What it does | Applied |
+| --- | --- | --- |
+| `20261213120000_watchlists.sql` | `watchlists (user_id, cik, created_at)`, primary key `(user_id, cik)`, RLS with select / insert / delete for the owner; no access for `anon` | not yet (#16) |
 
 ### When the free project is paused
 
