@@ -161,14 +161,17 @@ test.describe("F3: source drill-down", () => {
     "/company/AAPL/FY2026/foo",
     "/company/AAPL/FY1990/revenue",
   ]) {
-    test(`F3: ${path} is a 404 with the not-found message`, async ({ page }) => {
+    // With Cache Components the streamed not-found keeps the prerendered shell's 200,
+    // and Next.js adds a noindex tag (PRD §6, #33).
+    test(`F3: ${path} shows the not-found message with 200 and noindex`, async ({ page }) => {
       const response = await page.goto(path);
-      expect(response?.status()).toBe(404);
+      expect(response?.status()).toBe(200);
       await expect(page.getByRole("heading", { name: "Source page not found" })).toBeVisible();
       await expect(page.getByRole("link", { name: "Search for a company" })).toHaveAttribute(
         "href",
         "/",
       );
+      await expect(page.locator('meta[name="robots"][content="noindex"]').first()).toBeAttached();
     });
   }
 });

@@ -83,7 +83,11 @@ jobs:
       - run: npm ci
       # Google Chrome is preinstalled on ubuntu-latest (runner-images readme), which
       # playwright.config.ts uses via channel "chrome": no browser download needed.
-      - run: npm run test:e2e
+      # Production build (next build + next start, playwright.prod.config.ts): with
+      # Cache Components only production sends the shell first and fixes the status
+      # at 200, which next dev hides (#33). The build job above stays as the earlier
+      # gate; this job builds again rather than passing .next between jobs.
+      - run: npm run test:e2e:prod
         env:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
       - uses: actions/upload-artifact@v7

@@ -138,13 +138,15 @@ page is about 10 KB, so the download is not where the time goes.
 - Revisit this with server timings when the daily refresh (Vercel Cron) persists SEC
   data in Supabase.
 
-## Known issue: no-JS redirects and 404s return 200 (#33)
+## Status codes without JavaScript (#33)
 
 With Cache Components, the prerendered shell is sent first, which fixes the status at
-200. A `redirect()` or `notFound()` that runs at request time then only works with
-JavaScript. Affected: `/company/aapl`, unknown tickers, `/search?q=AAPL` (exact
-ticker), lowercase source URLs, and the source page 404. Fix and E2E coverage are
-tracked in #33.
+200, so a page's request-time `redirect()` or `notFound()` only works with JavaScript.
+Redirects therefore happen before rendering: `src/proxy.ts` sends `/company/aapl` to
+`/company/AAPL` (307), and the search form submits to `/go`, which sends an exact
+ticker to its company page (307). Unknown tickers and missing source pages render in
+place with 200 and `noindex` (PRD §6). CI runs the E2E suite against a production
+build (`npm run test:e2e:prod`), because `next dev` doesn't show this.
 
 ## Smoke check (no JavaScript, no login)
 
@@ -152,10 +154,11 @@ tracked in #33.
 BASE=https://<production domain>
 curl -sS -o /dev/null -w "%{http_code}\n" "$BASE/"                                  # 200
 curl -sS "$BASE/search?q=apple" | grep -o 'href="/company/AAPL"' | head -1           # link found
-curl -sS -o /dev/null -w "%{http_code} %{redirect_url}\n" "$BASE/company/aapl"       # 307 …/company/AAPL (200 until #33)
+curl -sS -o /dev/null -w "%{http_code} %{redirect_url}\n" "$BASE/company/aapl"       # 307 …/company/AAPL
+curl -sS -o /dev/null -w "%{http_code} %{redirect_url}\n" "$BASE/go?q=AAPL"          # 307 …/company/AAPL
 curl -sS "$BASE/company/AAPL" | grep -c 'sec.gov\|/company/AAPL/FY'                  # real numbers + links
 curl -sS "$BASE/company/AAPL/FY2025/net_margin" | grep -o 'Where this number comes from'
-curl -sS -o /dev/null -w "%{http_code}\n" "$BASE/company/AAPL/FY1990/revenue"        # 404 (200 until #33)
+curl -sS "$BASE/company/AAPL/FY1990/revenue" | grep -o 'Source page not found\|content="noindex"'  # 200 + message + noindex
 # cache timing: 5 company-page and 3 source-page requests, ~10 s apart
 for i in 1 2 3 4 5; do curl -sS -o /dev/null -w "%{http_code} %{time_total}\n" "$BASE/company/AAPL"; sleep 10; done
 for i in 1 2 3; do curl -sS -o /dev/null -w "%{http_code} %{time_total}\n" "$BASE/company/AAPL/FY2025/net_margin"; sleep 10; done
