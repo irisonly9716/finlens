@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { JSX, ReactNode } from "react";
 import { formatValue, METRIC_ROWS, reasonText, UNIT_SUFFIX } from "@/components/metric-format";
@@ -8,14 +9,30 @@ import { companyHref } from "@/components/SearchResults";
 import type { SourceTrailResult } from "@/lib/domain/source-trail";
 import { buildSourceTrail, parseSourceParams, sourcePagePath } from "@/lib/domain/source-trail";
 import { getCompanyFacts } from "@/lib/sources/company-facts";
-import { resolveCompany } from "../../../resolve-company";
-
-export const metadata = { title: "Source · FinLens" };
+import { lookupCompany, resolveCompany } from "../../../resolve-company";
 
 // F3 source drill-down, one page per number. Same loading pattern as the company page
 // (PRD §6, works without JavaScript): no <Suspense>, no loading.tsx, `instant = false`,
-// so the content, redirects (307) and notFound() (404) all come in the first response.
+// so the content comes in the first response. The status is still fixed at 200 by the
+// prerendered shell (#33): ticker case is redirected in src/proxy.ts, and notFound()
+// shows the not-found message with 200 and a noindex tag.
 export const instant = false;
+
+/** Canonical link to the SEC spelling of the ticker, e.g. BRKB → BRK-B. */
+export async function generateMetadata({
+  params,
+}: PageProps<"/company/[ticker]/[period]/[metric]">): Promise<Metadata> {
+  const title = "Source · FinLens";
+  const { ticker, period, metric } = await params;
+  const parsed = parseSourceParams(period, metric);
+  if (parsed.error) return { title };
+  const lookup = await lookupCompany(ticker);
+  if (lookup.kind !== "found") return { title };
+  return {
+    title,
+    alternates: { canonical: sourcePagePath(lookup.company.ticker, parsed.key, parsed.metric) },
+  };
+}
 
 const LINK =
   "underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2";
@@ -32,13 +49,11 @@ export default async function SourcePage({
   params,
 }: PageProps<"/company/[ticker]/[period]/[metric]">): Promise<JSX.Element> {
   const { ticker, period, metric } = await params;
-  // Bad period or metric → 404 before any SEC request.
+  // Bad period or metric → the not-found message before any SEC request.
   const parsed = parseSourceParams(period, metric);
   if (parsed.error) notFound();
 
-  const company = await resolveCompany(ticker, (c) =>
-    sourcePagePath(c.ticker, parsed.key, parsed.metric),
-  );
+  const company = await resolveCompany(ticker);
   if (company === null) {
     return (
       <Shell>
@@ -60,7 +75,7 @@ export default async function SourcePage({
       </Shell>
     );
   }
-  // A valid period with no data at all for this company (e.g. FY1990) → 404.
+  // A valid period with no data at all for this company (e.g. FY1990) → not found.
   if (trail.kind === "no_data") notFound();
 
   const row = METRIC_ROWS.find((r) => r.metric === trail.metric);

@@ -1,6 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
-import { searchCompanies, type CompanyEntry } from "@/lib/domain/company-search";
+import { searchCompanies, type CompanyEntry, type SearchResult } from "@/lib/domain/company-search";
 import { getCompanyIndex } from "@/lib/sources/company-index";
 
 function safeDecode(segment: string): string {
@@ -11,29 +11,42 @@ function safeDecode(segment: string): string {
   }
 }
 
+export type CompanyLookup =
+  | { kind: "found"; company: CompanyEntry }
+  | { kind: "not_found"; query: string; result: SearchResult }
+  | { kind: "sec_unavailable" };
+
 /**
- * Resolve a /company/[ticker]/… route's ticker segment. Unknown ticker → redirect to the
- * F1-3 search empty state (not a 404); non-canonical spelling (aapl, BRK.B) → redirect to
- * `canonicalPath(company)`. Returns null when the SEC ticker file can't be loaded.
- * Call it outside <Suspense> so the redirects are real 307s (PRD §6, no JavaScript).
+ * Look up a /company/[ticker]/… route's ticker segment in the cached SEC ticker index.
+ * Never redirects: with Cache Components a page's redirect() can't change the status
+ * (#33). Ticker case is fixed earlier, in src/proxy.ts; a spelling the proxy can't fix
+ * (BRKB for BRK-B) is found through the normalized ticker key, and the page points to
+ * the SEC spelling with a canonical link.
  */
-export async function resolveCompany(
-  tickerSegment: string,
-  canonicalPath: (company: CompanyEntry) => string,
-): Promise<CompanyEntry | null> {
-  const ticker = safeDecode(tickerSegment);
+export async function lookupCompany(tickerSegment: string): Promise<CompanyLookup> {
+  const query = safeDecode(tickerSegment);
 
   let index: CompanyEntry[];
   try {
     index = await getCompanyIndex();
   } catch (error) {
     console.error("Failed to load SEC ticker file", error);
-    return null;
+    return { kind: "sec_unavailable" };
   }
 
-  const result = searchCompanies(index, ticker);
-  if (result.kind !== "exact") redirect(`/search?q=${encodeURIComponent(ticker)}`);
-  const company = result.company;
-  if (company.ticker !== ticker) redirect(canonicalPath(company));
-  return company;
+  const result = searchCompanies(index, query);
+  return result.kind === "exact"
+    ? { kind: "found", company: result.company }
+    : { kind: "not_found", query, result };
+}
+
+/**
+ * The page-side wrapper: the company, or null when SEC is unavailable. An unknown
+ * ticker redirects to the search empty state, which only works with JavaScript.
+ */
+export async function resolveCompany(tickerSegment: string): Promise<CompanyEntry | null> {
+  const lookup = await lookupCompany(tickerSegment);
+  if (lookup.kind === "sec_unavailable") return null;
+  if (lookup.kind === "not_found") redirect(`/search?q=${encodeURIComponent(lookup.query)}`);
+  return lookup.company;
 }
