@@ -5,11 +5,12 @@ import type { JSX, ReactNode } from "react";
 import { formatValue, METRIC_ROWS, reasonText, UNIT_SUFFIX } from "@/components/metric-format";
 import { SecUnavailable } from "@/components/SecUnavailable";
 import { SourceTrailView } from "@/components/SourceTrail";
+import { UnknownCompany } from "@/components/UnknownCompany";
 import { companyHref } from "@/components/SearchResults";
 import type { SourceTrailResult } from "@/lib/domain/source-trail";
 import { buildSourceTrail, parseSourceParams, sourcePagePath } from "@/lib/domain/source-trail";
 import { getCompanyFacts } from "@/lib/sources/company-facts";
-import { lookupCompany, resolveCompany } from "../../../resolve-company";
+import { lookupCompany } from "../../../resolve-company";
 
 // F3 source drill-down, one page per number. Same loading pattern as the company page
 // (PRD §6, works without JavaScript): no <Suspense>, no loading.tsx, `instant = false`,
@@ -18,7 +19,7 @@ import { lookupCompany, resolveCompany } from "../../../resolve-company";
 // shows the not-found message with 200 and a noindex tag.
 export const instant = false;
 
-/** Canonical link to the SEC spelling of the ticker, e.g. BRKB → BRK-B. */
+/** Canonical link to the SEC spelling of the ticker (BRKB → BRK-B); an unknown ticker is noindex. */
 export async function generateMetadata({
   params,
 }: PageProps<"/company/[ticker]/[period]/[metric]">): Promise<Metadata> {
@@ -27,6 +28,7 @@ export async function generateMetadata({
   const parsed = parseSourceParams(period, metric);
   if (parsed.error) return { title };
   const lookup = await lookupCompany(ticker);
+  if (lookup.kind === "not_found") return { title: "Unknown ticker · FinLens", robots: { index: false } };
   if (lookup.kind !== "found") return { title };
   return {
     title,
@@ -53,14 +55,23 @@ export default async function SourcePage({
   const parsed = parseSourceParams(period, metric);
   if (parsed.error) notFound();
 
-  const company = await resolveCompany(ticker);
-  if (company === null) {
+  const lookup = await lookupCompany(ticker);
+  if (lookup.kind === "sec_unavailable") {
     return (
       <Shell>
         <SecUnavailable />
       </Shell>
     );
   }
+  // F1-3: an unknown ticker shows the search empty state in place (200, noindex).
+  if (lookup.kind === "not_found") {
+    return (
+      <Shell>
+        <UnknownCompany query={lookup.query} result={lookup.result} />
+      </Shell>
+    );
+  }
+  const { company } = lookup;
 
   let trail: SourceTrailResult;
   try {

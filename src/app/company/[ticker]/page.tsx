@@ -3,10 +3,11 @@ import type { JSX, ReactNode } from "react";
 import { companyHref } from "@/components/SearchResults";
 import { MetricsTable } from "@/components/MetricsTable";
 import { SecUnavailable } from "@/components/SecUnavailable";
+import { UnknownCompany } from "@/components/UnknownCompany";
 import { buildCompanyMetrics, type CompanyMetrics } from "@/lib/domain/company-metrics";
 import { Q4_FORMULA } from "@/lib/domain/derived-q4";
 import { getCompanyFacts } from "@/lib/sources/company-facts";
-import { lookupCompany, resolveCompany } from "../resolve-company";
+import { lookupCompany } from "../resolve-company";
 
 // PRD §6: the company page must work without JavaScript. Like /search (0e2afac), the
 // page awaits params and its data itself, with no <Suspense> boundary (and no
@@ -17,12 +18,16 @@ import { lookupCompany, resolveCompany } from "../resolve-company";
 // would only work with JavaScript (#33): ticker case is redirected in src/proxy.ts.
 export const instant = false;
 
-/** Canonical link to the SEC spelling, e.g. /company/BRKB → /company/BRK-B. */
+/**
+ * Canonical link to the SEC spelling (/company/BRKB → /company/BRK-B); an unknown
+ * ticker's empty state is noindex.
+ */
 export async function generateMetadata({
   params,
 }: PageProps<"/company/[ticker]">): Promise<Metadata> {
   const lookup = await lookupCompany((await params).ticker);
   if (lookup.kind === "found") return { alternates: { canonical: companyHref(lookup.company) } };
+  if (lookup.kind === "not_found") return { title: "Unknown ticker · FinLens", robots: { index: false } };
   return {};
 }
 
@@ -66,15 +71,23 @@ async function KeyMetrics({ cik, ticker }: { cik: string; ticker: string }): Pro
 export default async function CompanyPage({
   params,
 }: PageProps<"/company/[ticker]">): Promise<JSX.Element> {
-  // Unknown ticker → the F1-3 search empty state.
-  const company = await resolveCompany((await params).ticker);
-  if (company === null) {
+  const lookup = await lookupCompany((await params).ticker);
+  if (lookup.kind === "sec_unavailable") {
     return (
       <Shell>
         <SecUnavailable />
       </Shell>
     );
   }
+  // F1-3: an unknown ticker shows the search empty state in place (200, noindex).
+  if (lookup.kind === "not_found") {
+    return (
+      <Shell>
+        <UnknownCompany query={lookup.query} result={lookup.result} />
+      </Shell>
+    );
+  }
+  const { company } = lookup;
 
   return (
     <Shell>

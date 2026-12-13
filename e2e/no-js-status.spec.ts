@@ -124,3 +124,34 @@ test.describe("#33: search redirects through the /go route handler (F1-1)", () =
     });
   });
 });
+
+const NOINDEX = '<meta name="robots" content="noindex"/>';
+
+test.describe("#33: an unknown ticker shows the F1-3 empty state in place", () => {
+  for (const path of ["/company/ZZZQQQ", "/company/ZZZQQQ/FY2025/revenue"]) {
+    test(`F1-3: ${path} is a 200 with the empty state and noindex`, async ({ request }) => {
+      const response = await request.get(path, { maxRedirects: 0 });
+      expect(response.status()).toBe(200);
+      // React separates adjacent text with <!-- --> in server HTML.
+      const html = (await response.text()).replaceAll("<!-- -->", "");
+      expect(html).toContain("No company matches “ZZZQQQ”");
+      expect(html).toContain(NOINDEX);
+    });
+  }
+
+  test.describe("without JavaScript", () => {
+    test.use({ javaScriptEnabled: false });
+
+    for (const path of ["/company/ZZZQQQ", "/company/ZZZQQQ/FY2025/revenue"]) {
+      test(`F1-3: ${path} shows the empty state with a prefilled search`, async ({ page }) => {
+        await page.goto(path);
+        await expect(page).toHaveURL(new RegExp(`${path}$`));
+        await expect(page.getByRole("heading", { name: "No company matches “ZZZQQQ”" })).toBeVisible({
+          timeout: LOAD_TIMEOUT,
+        });
+        await expect(page.getByLabel("Ticker or company name")).toHaveValue("ZZZQQQ");
+        await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+      });
+    }
+  });
+});
