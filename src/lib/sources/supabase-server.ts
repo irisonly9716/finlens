@@ -2,6 +2,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { supabaseConfig } from "./supabase-env";
 
 // Supabase client for Server Components and Server Actions (#16). It carries the
@@ -21,6 +22,11 @@ export async function createSupabaseServerClient(): Promise<SupabaseClient | nul
   const config = supabaseConfig();
   if (config === null) return null;
   const cookieStore = await cookies();
+  // The client reads the clock (Date.now()) to check token expiry. cookies() alone
+  // still lets Cache Components treat the render as a prerender, which rejects
+  // Date.now() ("blocking-prerender-current-time"); connection() moves everything
+  // after it to request time (caching.md, "Random values and timestamps").
+  await connection();
 
   return createServerClient(config.url, config.publishableKey, {
     cookies: {
