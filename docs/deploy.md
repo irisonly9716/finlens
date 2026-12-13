@@ -93,7 +93,41 @@ with `"use cache"` + `cacheLife("days")`.
   Hobby team. Entries don't survive a new deploy, because keys include the build id.
   ([Runtime Cache](https://vercel.com/docs/runtime-cache))
 
-Measured on production: *pending (filled in by the #19 smoke check).*
+### Measured on production (2026-12-12, #19)
+
+These are `curl` total times from a single client. Every response's first byte came
+in about 0.08–0.16 s: Vercel's CDN serves the prerendered shell
+(`X-Vercel-Cache: HIT`), and the request-time part follows. Compressed, the company
+page is about 10 KB, so the download is not where the time goes.
+
+| Request (≈ 10 s apart) | Total time |
+| --- | --- |
+| `/company/AAPL` × 5 | 0.84, 1.15, 1.19, 0.91, 1.01 s |
+| `/company/AAPL/FY2025/net_margin` × 3 | 0.71, 0.91, 0.84 s |
+| `/company/KO`: first request ever, then × 2 | **1.07**, then 0.87, 1.12 s |
+| `/company/JPM`: first request ever, then × 1 | **1.71**, then 1.13 s |
+
+**Known limitation: we stay on plain `"use cache"`.**
+- Repeat views take 0.9–1.2 s, around the PRD's 1 s target for a cached page.
+- A company's first view (a guaranteed SEC fetch) costs about the same as a repeat.
+  For KO, the first view was 1.07 s and repeats were 0.87–1.12 s. So refetching from
+  SEC isn't the main cost, and `"use cache: remote"` is unlikely to make repeats
+  faster.
+- The remote cache would also add a network lookup and the 2 MB item limit to every
+  view.
+- The remaining ~1 s is request-time server work, which these measurements can't
+  split up further. Vercel's runtime logs show whether SEC is called on a given
+  request.
+- Revisit this with server timings when the daily refresh (Vercel Cron) persists SEC
+  data in Supabase.
+
+## Known issue: no-JS redirects and 404s return 200 (#33)
+
+With Cache Components, the prerendered shell is sent first, which fixes the status at
+200. A `redirect()` or `notFound()` that runs at request time then only works with
+JavaScript. Affected: `/company/aapl`, unknown tickers, `/search?q=AAPL` (exact
+ticker), lowercase source URLs, and the source page 404. Fix and E2E coverage are
+tracked in #33.
 
 ## Smoke check (no JavaScript, no login)
 
@@ -101,10 +135,10 @@ Measured on production: *pending (filled in by the #19 smoke check).*
 BASE=https://<production domain>
 curl -sS -o /dev/null -w "%{http_code}\n" "$BASE/"                                  # 200
 curl -sS "$BASE/search?q=apple" | grep -o 'href="/company/AAPL"' | head -1           # link found
-curl -sS -o /dev/null -w "%{http_code} %{redirect_url}\n" "$BASE/company/aapl"       # 307 …/company/AAPL
+curl -sS -o /dev/null -w "%{http_code} %{redirect_url}\n" "$BASE/company/aapl"       # 307 …/company/AAPL (200 until #33)
 curl -sS "$BASE/company/AAPL" | grep -c 'sec.gov\|/company/AAPL/FY'                  # real numbers + links
 curl -sS "$BASE/company/AAPL/FY2025/net_margin" | grep -o 'Where this number comes from'
-curl -sS -o /dev/null -w "%{http_code}\n" "$BASE/company/AAPL/FY1990/revenue"        # 404
+curl -sS -o /dev/null -w "%{http_code}\n" "$BASE/company/AAPL/FY1990/revenue"        # 404 (200 until #33)
 # cache timing: 5 company-page and 3 source-page requests, ~10 s apart
 for i in 1 2 3 4 5; do curl -sS -o /dev/null -w "%{http_code} %{time_total}\n" "$BASE/company/AAPL"; sleep 10; done
 for i in 1 2 3; do curl -sS -o /dev/null -w "%{http_code} %{time_total}\n" "$BASE/company/AAPL/FY2025/net_margin"; sleep 10; done
