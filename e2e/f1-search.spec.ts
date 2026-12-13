@@ -86,6 +86,12 @@ test.describe("PRD §6: accessible search", () => {
   test("PRD §6: search is reachable and submittable with the keyboard only", async ({ page }) => {
     await page.goto("/");
 
+    // #16 added a site header, so focus goes FinLens → Watchlist → search field.
+    const nav = page.getByRole("navigation", { name: "Site" });
+    await page.keyboard.press("Tab");
+    await expect(nav.getByRole("link", { name: "FinLens" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(nav.getByRole("link", { name: "Watchlist" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(page.getByLabel(SEARCH_LABEL)).toBeFocused();
     await page.keyboard.type("aapl");
