@@ -283,9 +283,9 @@ matcher: ["/company/:path*", "/watchlist", "/sign-in", "/sign-up"]
 - A plain `"use cache"` function can't read cookies.
 - The list is small, so a per-request read is cheap.
 
-**JWT signing keys:** `getClaims()` verifies the token locally, using cached JWKS, only
-with asymmetric signing keys. With the legacy HS256 secret it falls back to a network
-call to Supabase on each check. Your steps include checking which one the project uses.
+**JWT signing keys:** the project signs with **ECC (P-256)**, an asymmetric key (checked
+2026-12-13). So `getClaims()` verifies the token locally against the cached JWKS, with no
+call to Supabase per check (except to refresh an expired token).
 
 ## 7. Tests
 
@@ -374,9 +374,8 @@ run.
        port).
      - With confirmation off and no OAuth, nothing redirects through Supabase yet.
        These keep future email links off `localhost`.
-3. **JWT keys:** **Settings → JWT Keys**. Tell me only whether it says "ECC/RSA
-   (asymmetric)" or "Legacy HS256 (shared secret)". If it's legacy, I'll note the extra
-   network call; migrating is optional.
+3. **JWT keys:** **Settings → JWT Keys**. Done 2026-12-13: ECC (P-256), so
+   `getClaims()` verifies locally.
 4. **Test users:**
    - **Authentication → Users → Add user → Create new user**, twice, with **Auto
      Confirm User** checked.

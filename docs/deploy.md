@@ -100,7 +100,7 @@ production, which reads the same database.
 
 | Migration | What it does | Applied |
 | --- | --- | --- |
-| `20261213120000_watchlists.sql` | `watchlists (user_id, cik, created_at)`, primary key `(user_id, cik)`, RLS with select / insert / delete for the owner; no access for `anon` | not yet (#16) |
+| `20261213120000_watchlists.sql` | `watchlists (user_id, cik, created_at)`, primary key `(user_id, cik)`, RLS with select / insert / delete for the owner; no access for `anon` | 2026-12-13 (#16) |
 
 ### When the free project is paused
 
