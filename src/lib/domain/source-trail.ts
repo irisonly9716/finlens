@@ -109,8 +109,7 @@ export function periodLabel(period: Pick<FiscalPeriod, "fy" | "fp">): string {
 function labelOfKey(key: string): string | null {
   const match = PERIOD_KEY.exec(key);
   if (!match) return null;
-  const fy = Number(match[1]);
-  return match[2] ? periodLabel({ fy, fp: match[2] as FiscalPeriod["fp"] }) : `FY${fy}`;
+  return periodLabel({ fy: Number(match[1]), fp: (match[2] ?? "FY") as FiscalPeriod["fp"] });
 }
 
 function isCanonicalMetric(name: string): name is CanonicalMetric {
