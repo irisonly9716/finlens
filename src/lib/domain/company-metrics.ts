@@ -4,8 +4,10 @@
 // F2-2) and F2-6 without changing them. Pure; no I/O, no clock: "latest" means latest
 // in the data.
 import type { ConceptOverrides } from "./concept-resolution";
-import type { ConsistencyCheck } from "./consistency";
-import type { CanonicalMetric, MetricResult } from "./metrics";
+import { checkGrossProfit, type ConsistencyCheck } from "./consistency";
+import { buildFiscalCalendar, periodKey } from "./fiscal-periods";
+import { computeMetrics, type CanonicalMetric, type MetricResult } from "./metrics";
+import { latestByPeriod } from "./restatements";
 import type { XbrlFact } from "./xbrl-facts";
 
 export interface MetricsPeriod {
@@ -35,14 +37,49 @@ export interface CompanyMetricsOptions {
 
 export const DEFAULT_PERIOD_COUNTS: CompanyMetricsOptions = { years: 5, quarters: 4 };
 
+type ShownFp = MetricsPeriod["fp"];
+const QUARTER_FPS: readonly ShownFp[] = ["Q1", "Q2", "Q3", "Q4"];
+
 /** The last fiscal years and quarters of canonical metrics for one company. */
 export function buildCompanyMetrics(
   facts: readonly XbrlFact[],
   overrides: ConceptOverrides = {},
   options: CompanyMetricsOptions = DEFAULT_PERIOD_COUNTS,
 ): CompanyMetrics {
-  void facts;
-  void overrides;
-  void options;
-  throw new Error("not implemented: F2-3");
+  const values = latestByPeriod(facts, buildFiscalCalendar(facts));
+
+  // A fiscal year is shown once it has an annual (duration) value; its Q4 is then
+  // available too, reported or derived (F2-2). Q1–Q3 come from quarter values.
+  const years = new Set<number>();
+  const quarters = new Map<string, { fy: number; fp: ShownFp }>();
+  for (const { period } of values) {
+    if (period.fp === "FY" && !period.instant) years.add(period.fy);
+    if (QUARTER_FPS.includes(period.fp as ShownFp)) {
+      quarters.set(period.key, { fy: period.fy, fp: period.fp as ShownFp });
+    }
+  }
+  for (const fy of years) quarters.set(periodKey(fy, "Q4"), { fy, fp: "Q4" });
+
+  const toPeriod = (fy: number, fp: ShownFp): MetricsPeriod => {
+    const key = periodKey(fy, fp);
+    return {
+      key,
+      fy,
+      fp,
+      label: fp === "FY" ? `FY${fy}` : `${fp} FY${fy}`,
+      metrics: computeMetrics(values, key, overrides),
+      qualityCheck: checkGrossProfit(values, key, overrides),
+    };
+  };
+
+  return {
+    years: [...years]
+      .sort((a, b) => b - a)
+      .slice(0, options.years)
+      .map((fy) => toPeriod(fy, "FY")),
+    quarters: [...quarters.values()]
+      .sort((a, b) => b.fy - a.fy || QUARTER_FPS.indexOf(b.fp) - QUARTER_FPS.indexOf(a.fp))
+      .slice(0, options.quarters)
+      .map(({ fy, fp }) => toPeriod(fy, fp)),
+  };
 }
