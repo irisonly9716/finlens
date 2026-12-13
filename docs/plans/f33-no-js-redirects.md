@@ -116,6 +116,15 @@ route under Cache Components; it calls the same cached index, so no extra SEC re
 
 ### 4. Source page not found → keep 200 + noindex — agree; a Proxy 404 isn't worth it
 
+> **Found during implementation:** on a production build, `notFound()` keeps the 200
+> but puts the not-found UI only in the page data that JavaScript reads, so without
+> JavaScript the page is blank (the `noindex` tag is there). The issue's "the message
+> is shown" held only with JavaScript. So the agreed outcome (200 + message +
+> `noindex`) is reached the same way as decision 3: the page renders `SourceNotFound`
+> in place, and `generateMetadata` sets `noindex`. A shared `loadSourcePage` serves
+> both; the ticker index and companyfacts are cached, so it adds no SEC request.
+> `not-found.tsx` became the `SourceNotFound` component.
+
 Keep `notFound()` and `not-found.tsx`: production shows the message with `200`, and
 loading.md says Next.js adds `<meta name="robots" content="noindex">` to a streamed 404;
 the E2E test checks the tag is there. PRD gets a sentence in §6 citing loading.md.
