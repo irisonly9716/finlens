@@ -69,7 +69,13 @@ jobs:
           cache: npm
       - run: npm ci
       # No SEC_USER_AGENT here: pages call SEC only per request, never at build time.
+      # The Supabase URL and publishable key are public by design (RLS decides what
+      # they can do) and NEXT_PUBLIC_* is inlined at build time, server code included,
+      # so the build gets them. Repository variables, not secrets (#16).
       - run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
 
   e2e:
     needs: build
@@ -87,9 +93,19 @@ jobs:
       # Cache Components only production sends the shell first and fixes the status
       # at 200, which next dev hides (#33). The build job above stays as the earlier
       # gate; this job builds again rather than passing .next between jobs.
+      # test:e2e:prod builds here, so the NEXT_PUBLIC_* variables must be set for this
+      # step. The F6 specs sign in as two dedicated test users against the production
+      # Supabase project (the only one) and touch only those users' rows; without the
+      # variables and secrets they skip (#16). Nothing here prints them.
       - run: npm run test:e2e:prod
         env:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          E2E_USER_A_EMAIL: ${{ secrets.E2E_USER_A_EMAIL }}
+          E2E_USER_A_PASSWORD: ${{ secrets.E2E_USER_A_PASSWORD }}
+          E2E_USER_B_EMAIL: ${{ secrets.E2E_USER_B_EMAIL }}
+          E2E_USER_B_PASSWORD: ${{ secrets.E2E_USER_B_PASSWORD }}
       - uses: actions/upload-artifact@v7
         if: ${{ failure() }}
         with:

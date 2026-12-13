@@ -4,6 +4,7 @@ import { companyHref } from "@/components/SearchResults";
 import { MetricsTable } from "@/components/MetricsTable";
 import { SecUnavailable } from "@/components/SecUnavailable";
 import { UnknownCompany } from "@/components/UnknownCompany";
+import { WatchlistControl } from "@/components/WatchlistControl";
 import { buildCompanyMetrics, type CompanyMetrics } from "@/lib/domain/company-metrics";
 import { Q4_FORMULA } from "@/lib/domain/derived-q4";
 import { getCompanyFacts } from "@/lib/sources/company-facts";
@@ -95,6 +96,7 @@ export default async function CompanyPage({
         {company.name} <span className="font-mono text-zinc-600 dark:text-zinc-400">({company.ticker})</span>
       </h1>
       <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">CIK {company.cik}</p>
+      <WatchlistControl cik={company.cik} ticker={company.ticker} href={companyHref(company)} />
       <KeyMetrics cik={company.cik} ticker={company.ticker} />
     </Shell>
   );

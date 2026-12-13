@@ -1,4 +1,10 @@
+import { loadEnvConfig } from "@next/env";
 import { defineConfig } from "@playwright/test";
+
+// Load the same local env files `next` loads, so tests that need E2E_USER_* or the
+// Supabase variables run on a dev machine instead of skipping (#16). In CI there are
+// no env files; the workflow sets the variables. Values are never printed.
+loadEnvConfig(process.cwd());
 
 // E2E tests for the core flow (PRD §7: search → company page → drill-down → brief).
 // Uses the locally installed Chrome (channel "chrome"); no Playwright browser download.

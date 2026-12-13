@@ -54,9 +54,12 @@ empty.
   if a Secret environment variable value is 32 characters or longer and appears in
   build logs, Vercel replaces the value with `[REDACTED]`"
   ([Sensitive environment variables → Build log redaction](https://vercel.com/docs/environment-variables/sensitive-environment-variables)).
-  Nothing reads these variables yet, so it can't be checked on this deploy. **#16
-  should confirm it** on its preview: the Supabase URL appears in a
-  `/_next/static/chunks/*.js` file. If it doesn't, switch the two variables to Config.
+  Since #16 the server reads them (sign-in, the watchlist, the proxy's session
+  refresh); there is no browser Supabase client, so they don't appear in
+  `/_next/static/chunks/*.js`. They are still inlined at build time, in server code
+  too, so **check on each new deployment that sign-in works** (#16 checks it on its
+  preview). If sign-in says "Sign-in is not configured", the build didn't see the
+  values: switch the two variables to Config and redeploy.
 - **Changes need a redeploy.** A variable change applies only to new deployments:
   Deployments → latest → ⋯ → **Redeploy**. `NEXT_PUBLIC_*` values are inlined at
   build time, so they need a fresh build.
@@ -67,22 +70,104 @@ empty.
 - **Missing `SEC_USER_AGENT`:** the build still succeeds, because nothing calls SEC at
   build time. But every company page fails at request time (`secUserAgent()` in
   `src/lib/sources/sec.ts` throws).
-- **CI** gets `SEC_USER_AGENT` from the GitHub repo secret of the same name, used by
-  the E2E job.
+- **CI** (GitHub → Settings → Secrets and variables → Actions):
+
+  | Name | Kind | Used by | Why |
+  | --- | --- | --- | --- |
+  | `SEC_USER_AGENT` | secret | e2e | contact email inside |
+  | `NEXT_PUBLIC_SUPABASE_URL` | variable | build, e2e | public by design; inlined at build time (`test:e2e:prod` builds inside the e2e job) |
+  | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | variable | build, e2e | same |
+  | `E2E_USER_A_EMAIL`, `E2E_USER_A_PASSWORD`, `E2E_USER_B_EMAIL`, `E2E_USER_B_PASSWORD` | secrets | e2e | the two test users' credentials (#16) |
+
+  Without the Supabase variables or the test-user secrets, the F6 E2E specs skip
+  with a reason. Locally, `playwright.config.ts` loads the same names from the local
+  env files with `@next/env`.
 
 ## Supabase
 
 - Project `finlens`, Free plan, region **East US (North Virginia)**.
-- No tables yet: the first migration (`watchlists` + RLS) comes with #16. Previews
-  share the production project, and RLS on every user-owned table keeps user data
-  separate.
+- Tables: `watchlists` (#16), owner-only through row-level security. Previews share
+  the production project, and RLS on every user-owned table keeps user data separate.
+- **CI uses the production project too:** there's only one. The E2E job signs in as
+  two dedicated test users and touches only those users' own rows.
+
+### Auth settings (#16)
+
+Sign-in is Supabase Auth with email and password, all on the server (Server Action
+forms that work without JavaScript). Settings in the Supabase dashboard, checked
+2026-12-13:
+
+- **Confirm email: off** (Authentication → Sign In / Providers → Email). Supabase's
+  built-in email service sends **2 emails per hour** and only to the project team's
+  own addresses ("Email address not authorized" otherwise), so with confirmation on
+  nobody outside the team could finish signing up
+  ([Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)). Trade-off,
+  accepted for a class project:
+  - anyone can sign up with an address they don't own;
+  - there is no password reset (it needs email). A forgotten password means a new
+    account; the test users are reset in the dashboard.
+  - To turn confirmation on later: custom SMTP plus an `/auth/confirm` route
+    (`verifyOtp` with `token_hash`).
+- **Password length:** the sign-up form requires at least 8 characters and at most
+  72 UTF-8 bytes (bcrypt's limit). Supabase's own minimum stays at its default, so
+  only someone calling the Auth API directly could choose a shorter password, and
+  only for their own account.
+- **URL Configuration** (Authentication → URL Configuration):
+  - Site URL: `https://finlens-mauve.vercel.app`.
+  - Redirect URLs: `https://finlens-mauve.vercel.app/**`, `http://localhost:3000/**`,
+    `http://localhost:3100/**` (the production-build E2E port). Nothing redirects
+    through Supabase yet (no email links, no OAuth); these keep future links off
+    `localhost`.
+- **JWT signing key: ECC (P-256)** (Settings → JWT Keys), an asymmetric key. So
+  `getClaims()` verifies the session token locally against the cached public keys,
+  without a call to Supabase per check (only an expired token is refreshed).
+- **Rate limits** (live values: Authentication → Rate Limits;
+  [docs](https://supabase.com/docs/guides/auth/rate-limits)):
+  - sign-up: 30 requests per 5 minutes per IP;
+  - password sign-in goes through `/auth/v1/token`, which shares 150 requests per
+    5 minutes per IP with token refresh.
+  - FinLens calls Supabase from Vercel's servers, not from the browser, so all users
+    share those budgets. Fine at class scale; a known limitation.
+- **Sessions:** `src/proxy.ts` refreshes the session on `/company/*`, `/watchlist`,
+  `/sign-in` and `/sign-up`, only when a Supabase auth cookie is present, and
+  responses that set auth cookies carry `Cache-Control: private, no-store`. The root
+  layout never reads cookies, so public pages keep their static shells. Sign-out ends
+  only the current browser's session (`scope: "local"`).
+- **Test users:** two, created in Authentication → Users → Add user with **Auto
+  Confirm User**, using the owner's own mailbox. Their credentials live only in the
+  owner's password manager, the local env file and the GitHub secrets above.
+
+### Database migrations
+
+Schema changes live only in `supabase/migrations/<YYYYMMDDHHmmss>_<name>.sql`, one
+file per change, and are never edited after they're applied. There's no Supabase CLI
+in this repo, so the project owner applies each one by hand in the dashboard:
+
+1. Open Supabase → project `finlens` → **SQL Editor** → **New query**.
+2. Paste the whole migration file from the repo (for #16:
+   `supabase/migrations/20261213120000_watchlists.sql`) and click **Run**. If it
+   reports an error, don't run it again as is: check in the Table Editor what was
+   created, and ask before changing anything.
+3. Check the result:
+   - **Table Editor** → `watchlists` shows **RLS enabled**.
+   - **Authentication → Policies** lists `watchlists_select_own`,
+     `watchlists_insert_own` and `watchlists_delete_own`.
+4. Record it in the PR description: the file name and the date it was applied.
+
+Apply a migration before deploying the code that needs it. Merging to `main` deploys
+production, which reads the same database.
+
+| Migration | What it does | Applied |
+| --- | --- | --- |
+| `20261213120000_watchlists.sql` | `watchlists (user_id, cik, created_at)`, primary key `(user_id, cik)`, RLS with select / insert / delete for the owner; no access for `anon` | 2026-12-13 (#16) |
 
 ### When the free project is paused
 
 Supabase pauses Free projects that "show low activity over a 7-day period". Only
-database requests count. Until #16 adds code that queries the database, the project
-will pause about a week after creation. Supabase emails the owner about a week
-before the pause, and again once it's paused.
+database requests count. Since #16, watchlist reads and writes count, and so does
+every CI E2E run (the F6 specs query the database). A week with no sign-ins and no
+CI runs can still pause it. Supabase emails the owner about a week before the pause,
+and again once it's paused.
 
 To restore a paused project:
 
@@ -159,6 +244,7 @@ curl -sS -o /dev/null -w "%{http_code} %{redirect_url}\n" "$BASE/go?q=AAPL"     
 curl -sS "$BASE/company/AAPL" | grep -c 'sec.gov\|/company/AAPL/FY'                  # real numbers + links
 curl -sS "$BASE/company/AAPL/FY2025/net_margin" | grep -o 'Where this number comes from'
 curl -sS "$BASE/company/AAPL/FY1990/revenue" | grep -o 'Source page not found\|content="noindex"'  # 200 + message + noindex
+curl -sS "$BASE/watchlist" | grep -o 'Sign in to see it\|content="noindex"'          # signed out: 200 + link + noindex
 # cache timing: 5 company-page and 3 source-page requests, ~10 s apart
 for i in 1 2 3 4 5; do curl -sS -o /dev/null -w "%{http_code} %{time_total}\n" "$BASE/company/AAPL"; sleep 10; done
 for i in 1 2 3; do curl -sS -o /dev/null -w "%{http_code} %{time_total}\n" "$BASE/company/AAPL/FY2025/net_margin"; sleep 10; done

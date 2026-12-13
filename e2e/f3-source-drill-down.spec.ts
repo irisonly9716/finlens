@@ -219,8 +219,8 @@ test.describe("PRD §4: every number has a source (F3 success metric)", () => {
   });
 
   test("PRD §4: one filing link per company opens on sec.gov", async ({ page, request }) => {
-    // The Playwright process doesn't load the local env file (only `next dev` does);
-    // CI sets SEC_USER_AGENT on the e2e step. SEC requires a descriptive User-Agent.
+    // playwright.config.ts loads the local env files (#16); CI sets SEC_USER_AGENT on
+    // the e2e step. SEC requires a descriptive User-Agent.
     const userAgent = process.env.SEC_USER_AGENT;
     test.skip(!userAgent, "SEC_USER_AGENT not set: live sec.gov check skipped");
 
