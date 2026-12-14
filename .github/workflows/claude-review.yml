@@ -80,16 +80,23 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           # Strict permissions instead of the default auto mode, where a safety review
           # can pass calls that no rule allows. Reads inside the checkout and Claude
-          # Code's built-in read-only shell commands there (ls, cat, grep, find, head,
-          # read-only git) need no rule; everything else not allowed here is denied,
-          # including reads outside the checkout. The deny list covers what
-          # .claude/settings.json allows for local work (npm test, npx vitest, git
-          # add/commit), and says /proc out loud (// = absolute path).
+          # Code's built-in read-only shell commands there (ls, cat, grep, find, head)
+          # need no rule; everything else not allowed here is denied, including reads
+          # outside the checkout. Deny rules win over allow rules, so the deny list
+          # also overrides what .claude/settings.json allows for local work:
+          # - all git: its allow rules take any flag, and `git log --output=<file>`
+          #   writes files. gh pr view/diff give the commits and the diff instead.
+          # - npm and npx (npm test, npx vitest); PowerShell (off on Linux anyway).
+          # - /proc by name (// means an absolute path).
+          # --strict-mcp-config: skip the MCP servers in .mcp.json (the action turns
+          # on all project servers, and ours would run `npx @playwright/mcp` next to
+          # the Claude secret). The action's own --mcp-config, if any, still loads.
           claude_args: |
             --permission-mode default
             --max-turns 40
+            --strict-mcp-config
             --allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue view:*)"
-            --disallowedTools "Edit,Write,NotebookEdit,WebFetch,WebSearch,Read(//proc/**),Bash(npm:*),Bash(npx:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*)"
+            --disallowedTools "Edit,Write,NotebookEdit,WebFetch,WebSearch,PowerShell,Read(//proc/**),Bash(git:*),Bash(npm:*),Bash(npx:*)"
             --json-schema '{"type":"object","properties":{"review":{"type":"string"}},"required":["review"],"additionalProperties":false}'
           prompt: |
             You are reviewing pull request #${{ github.event.pull_request.number }} in ${{ github.repository }} (FinLens).
@@ -109,13 +116,13 @@ jobs:
             - Never print secrets, tokens, environment variables or git remote URLs. Do not read
               files outside this checkout.
             - You can read files in the checkout, use read-only shell commands there (such as ls,
-              cat, grep, find, head, and git log, show or diff), and run `gh pr view`, `gh pr diff`
-              and `gh issue view`. Everything else is blocked; do not retry a blocked command.
+              cat, grep, find and head), and run `gh pr view`, `gh pr diff` and `gh issue view`.
+              Everything else is blocked, including `git`; do not retry a blocked command.
 
             ## Steps
 
             1. Read CLAUDE.md and docs/PRD.md (the spec, with acceptance-criteria ids such as F2-2).
-            2. Run `gh pr view ${{ github.event.pull_request.number }} --json title,body,author,baseRefName,headRefName,files,closingIssuesReferences`.
+            2. Run `gh pr view ${{ github.event.pull_request.number }} --json title,body,author,baseRefName,headRefName,files,commits,closingIssuesReferences`.
             3. Run `gh pr diff ${{ github.event.pull_request.number }}`.
             4. For each linked issue (closingIssuesReferences, or "#N" in the PR body), run
                `gh issue view N --json title,body` and use its acceptance criteria.
@@ -134,7 +141,9 @@ jobs:
               off-by-one errors, error paths, and SEC or GDELT failures.
             - Evidence: Do tests exist for the new behavior, and do they check the behavior (not
               only that the code runs)? Do test names start with the AC id? Was a test changed
-              just to make it pass? Is something important untested?
+              just to make it pass? Is something important untested? From the commits in
+              `gh pr view`: do messages follow Conventional Commits with the AC id, and for
+              src/lib/domain/, does a failing-test (red) commit come before the code (green)?
             - Architecture: Does it follow existing patterns and reuse existing code? Is every new
               dependency needed, real and maintained? Schema changes only through migration files.
             - Risk: security, performance and data exposure. Check the OWASP items that apply:
