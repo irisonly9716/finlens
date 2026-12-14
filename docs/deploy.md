@@ -165,7 +165,7 @@ production, which reads the same database.
 | `20261213120000_watchlists.sql` | `watchlists (user_id, cik, created_at)`, primary key `(user_id, cik)`, RLS with select / insert / delete for the owner; no access for `anon` | 2026-12-13 (#16) |
 | `20261213230000_watchlist_seen.sql` | F6-2 baseline columns `seen_at` (default `now()`) and `seen_margins` (jsonb); the owner may update only those two columns (column grant + policy `watchlists_update_own`) | 2026-12-13 (#16, F6-2) |
 | `20261214010000_news_items.sql` | `news_items (cik, url, title, domain, published_at, fetched_at)`, primary key `(cik, url)`, index on `(cik, published_at desc)`; RLS with select for everyone (`anon`, `authenticated`); no write grants: only the news cron writes, with the secret key | 2026-12-13 (#18) |
-| `20261214020000_service_role_grants.sql` | Table privileges for `service_role`, which the secret key acts as: select on `watchlists`; select / insert / update / delete on `news_items`. RLS bypass alone isn't enough: without grants the first cron run failed with 42501 | not yet |
+| `20261214020000_service_role_grants.sql` | Table privileges for `service_role`, which the secret key acts as: select on `watchlists`; select / insert / update / delete on `news_items`. RLS bypass alone isn't enough: without grants the first cron run failed with 42501 | 2026-12-13 (#18, PR #44) |
 
 ### When the free project is paused
 
