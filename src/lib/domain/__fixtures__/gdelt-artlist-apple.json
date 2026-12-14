@@ -1,0 +1,44 @@
+{
+  "articles": [
+    {
+      "url": "https://www.business-standard.com/economy/news/india-canada-agree-on-annual-summits-sign-pacts-for-cepa-implementation-126121300752_1.html",
+      "url_mobile": "https://www.business-standard.com/amp/economy/news/india-canada-agree-on-annual-summits-sign-pacts-for-cepa-implementation-126121300752_1.html",
+      "title": "India , Canada agree on annual summits , sign pacts for CEPA implementation",
+      "seendate": "20261213T164500Z",
+      "socialimage": "https://bsmedia.business-standard.com/_media/bs/img/article/2026-12/13/thumb/fitandfill/1200X628/1797127265-842.jpg",
+      "domain": "business-standard.com",
+      "language": "English",
+      "sourcecountry": "India"
+    },
+    {
+      "url": "https://www.canberratimes.com.au/story/9408291/hondas-adorable-ev-pros-and-cons-revealed/",
+      "url_mobile": "",
+      "title": "Honda adorable EV pros and cons revealed",
+      "seendate": "20261213T164500Z",
+      "socialimage": "https://www.canberratimes.com.au/images/transform/v1/crop/frm/silverstone-feed-data/b360720d-0291-4fe3-aa2b-35f125116037.jpg/r0_4_1490_786_w1200_h630_fmax.jpg",
+      "domain": "canberratimes.com.au",
+      "language": "English",
+      "sourcecountry": "Australia"
+    },
+    {
+      "url": "https://www.dailygazette.com/news/local/conservation-easements-a-farmland-protection-tool/article_821d0ea2-e504-4e89-8a9a-c8682fde6711.html",
+      "url_mobile": "",
+      "title": "Conservation easements protect farmland | Local News",
+      "seendate": "20261213T164500Z",
+      "socialimage": "https://bloximages.chicago2.vip.townnews.com/dailygazette.com/content/tncms/assets/v3/editorial/b/56/b560f56d-60be-456c-92c7-c3c6bfd67fe1/6b11665372cb4.image.jpg?crop=1691%2C888%2C0%2C168",
+      "domain": "dailygazette.com",
+      "language": "English",
+      "sourcecountry": "United States"
+    },
+    {
+      "url": "https://www.dailygazette.com/hv360/news/local/conservation-easements-a-farmland-protection-tool/article_821d0ea2-e504-4e89-8a9a-c8682fde6711.html",
+      "url_mobile": "",
+      "title": "Conservation easements protect farmland | Local News",
+      "seendate": "20261213T164500Z",
+      "socialimage": "https://bloximages.chicago2.vip.townnews.com/dailygazette.com/content/tncms/assets/v3/editorial/b/56/b560f56d-60be-456c-92c7-c3c6bfd67fe1/6b11665372cb4.image.jpg?crop=1691%2C888%2C0%2C168",
+      "domain": "dailygazette.com",
+      "language": "English",
+      "sourcecountry": "United States"
+    }
+  ]
+}

@@ -33,7 +33,8 @@ empty.
 | `SEC_USER_AGENT` | ✓ | ✓ | — (`.env.local`) | server-only | Secret | `FinLens/0.1 (CS 6983 project; <contact email>)` | #19 |
 | `NEXT_PUBLIC_SUPABASE_URL` | ✓ | ✓ | — (`.env.local`) | public: inlined into the client bundle at build time | Secret (Vercel's default; Config would also be fine) | Supabase → project → **Connect** | #19 |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | ✓ | ✓ | — (`.env.local`) | public: RLS decides what it can read | Secret (Vercel's default; Config would also be fine) | Supabase → **Settings → API Keys** → Publishable key (`sb_publishable_…`) | #19 |
-| `SUPABASE_SECRET_KEY` | — | — | — | server-only: bypasses RLS | Secret | Supabase → **Settings → API Keys** → Secret keys (`sb_secret_…`) | when the cron refresh or admin page needs it (not yet) |
+| `SUPABASE_SECRET_KEY` | ✓ | — | — | server-only: bypasses RLS; read only by `src/lib/sources/supabase-admin.ts` | Secret | Supabase → **Settings → API Keys** → Secret keys: a dedicated key named `finlens_cron` (`sb_secret_…`) | #18 (news cron) |
+| `CRON_SECRET` | ✓ | — | — | server-only; Vercel Cron sends it as `Authorization: Bearer …` | Secret | a random string of at least 16 characters, e.g. `openssl rand -hex 32` | #18 (news cron) |
 | `ANTHROPIC_API_KEY` | ✓ | ✓ | — | server-only | Secret | Anthropic Console | not used in v1: the AI summary is backlog #37, which plans the OpenAI SDK |
 | `ANTHROPIC_MODEL` | optional | optional | — | server-only | Config | defaults to `claude-opus-5-5` | not used in v1 (backlog #37) |
 
@@ -86,7 +87,8 @@ empty.
 ## Supabase
 
 - Project `finlens`, Free plan, region **East US (North Virginia)**.
-- Tables: `watchlists` (#16), owner-only through row-level security. Previews share
+- Tables: `watchlists` (#16), owner-only through row-level security; `news_items`
+  (#18), public headlines that anyone may read and only the news cron writes. Previews share
   the production project, and RLS on every user-owned table keeps user data separate.
 - **CI uses the production project too:** there's only one. The E2E job signs in as
   two dedicated test users and touches only those users' own rows.
@@ -162,6 +164,7 @@ production, which reads the same database.
 | --- | --- | --- |
 | `20261213120000_watchlists.sql` | `watchlists (user_id, cik, created_at)`, primary key `(user_id, cik)`, RLS with select / insert / delete for the owner; no access for `anon` | 2026-12-13 (#16) |
 | `20261213230000_watchlist_seen.sql` | F6-2 baseline columns `seen_at` (default `now()`) and `seen_margins` (jsonb); the owner may update only those two columns (column grant + policy `watchlists_update_own`) | 2026-12-13 (#16, F6-2) |
+| `20261214010000_news_items.sql` | `news_items (cik, url, title, domain, published_at, fetched_at)`, primary key `(cik, url)`, index on `(cik, published_at desc)`; RLS with select for everyone (`anon`, `authenticated`); no write grants: only the news cron writes, with the secret key | 2026-12-13 (#18) |
 
 ### When the free project is paused
 
@@ -181,6 +184,57 @@ The project "will return to its previous state, including data and configuration
 Its URL and keys stay the same, so Vercel needs no change. A paused project can be
 restored for up to **1 year**. After that, only its backup can be downloaded.
 ([Pausing and restoring free projects](https://supabase.com/docs/guides/platform/free-project-pausing))
+
+## News cron (#18)
+
+`GET /api/cron/news` (`src/app/api/cron/news/route.ts`) refreshes the GDELT headlines
+behind F5-7. Page views only read `news_items`; they never call GDELT, which allows
+about one request per 5 s and answers `429` when busy.
+
+- **Schedule:** `vercel.json` runs it once a day at `0 9 * * *` (UTC). Hobby allows
+  one run a day, and it may start any time within that hour. Cron jobs run on
+  **production only**, Vercel doesn't retry a failed run, and a run can occasionally
+  be delivered twice. The job is idempotent: it upserts on `(cik, url)`.
+  ([Cron jobs](https://vercel.com/docs/cron-jobs),
+  [Managing cron jobs](https://vercel.com/docs/cron-jobs/manage-cron-jobs),
+  [Usage and pricing](https://vercel.com/docs/cron-jobs/usage-and-pricing))
+- **What one run does:**
+  1. Lists the companies: the curated AAPL, JPM and MSFT, then every distinct CIK
+     in `watchlists`, at most 20. It selects only `cik`, never user ids.
+  2. For each company, takes the short name from the SEC ticker file (F5-7) and
+     asks GDELT for `"<name>" sourcelang:english` over the last 30 days.
+  3. Requests run one at a time, at least 5.5 s apart. A company is started only
+     if it can finish within 270 s: `maxDuration` is 300 s, Hobby's maximum with
+     Fluid compute
+     ([Configuring maximum duration](https://vercel.com/docs/functions/configuring-functions/duration)).
+  4. Keeps the titles that name the company, upserts them into `news_items`, and
+     deletes rows published more than 30 days ago.
+  5. Returns a JSON count summary: `companies`, `stored`, `failed`, `skipped`,
+     `headlines`, `deleted`, and one outcome per CIK.
+  6. GDELT failures (`429`, timeouts, non-JSON bodies) fail only that company. The
+     status is `502` when every company it tried failed, otherwise `200`.
+- **Auth:** without `CRON_SECRET` or `SUPABASE_SECRET_KEY` (or the Supabase URL) it
+  answers `503`. Without `Authorization: Bearer <CRON_SECRET>` it answers `401`; the
+  compare is constant-time. Responses are `Cache-Control: no-store`.
+- **Environment variables:** `SUPABASE_SECRET_KEY` and `CRON_SECRET`, both
+  **Secret** type, in Vercel **Production only**. They don't go in Preview, where
+  cron jobs never run, and they don't go in GitHub: CI doesn't run the job, and the
+  E2E check expects `503` there. A change applies only after a redeploy.
+- **Run it by hand** (it can take a few minutes; the secret is never typed on the
+  command line or printed):
+
+  ```bash
+  read -rs CRON_SECRET   # paste the value from your password manager, then Enter
+  curl -sS --max-time 300 -H "Authorization: Bearer $CRON_SECRET" \
+    https://finlens-mauve.vercel.app/api/cron/news | head -c 2000; echo
+  unset CRON_SECRET
+  ```
+
+  Or open Vercel → Project → Settings → **Cron Jobs** → **Run**. Runtime logs are
+  kept for 1 hour on Hobby, so check them right after a run.
+- **Check the result:** Supabase → Table Editor → `news_items` has rows for
+  `0000320193` (Apple), `0000019617` (JPMorgan Chase) and `0000789019` (Microsoft),
+  with titles that name the company.
 
 ## Caching of SEC responses
 
