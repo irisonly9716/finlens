@@ -37,13 +37,33 @@ function secUserAgent(): string {
   return ua;
 }
 
-/** GET a JSON document from SEC with the required User-Agent. */
+/**
+ * Minimum time between the starts of two SEC requests from one server instance: SEC
+ * fair access allows at most 10 requests per second. A cold /watchlist view (F6-2) can
+ * need up to 40 requests; cached reads never get here.
+ */
+export const SEC_REQUEST_SPACING_MS = 110;
+
+let lastSlot: Promise<void> = Promise.resolve();
+
+/** Wait for this instance's next request slot: first come, first served, spaced apart. */
+function nextRequestSlot(): Promise<void> {
+  const slot = lastSlot;
+  lastSlot = slot.then(
+    () => new Promise<void>((resolve) => setTimeout(resolve, SEC_REQUEST_SPACING_MS)),
+  );
+  return slot;
+}
+
+/** GET a JSON document from SEC with the required User-Agent, spaced ≥ 110 ms apart. */
 export async function secFetchJson(
   url: string,
   fetchImpl: FetchLike = fetch,
 ): Promise<unknown> {
+  const userAgent = secUserAgent();
+  await nextRequestSlot();
   const response = await fetchImpl(url, {
-    headers: { "User-Agent": secUserAgent(), Accept: "application/json" },
+    headers: { "User-Agent": userAgent, Accept: "application/json" },
   });
   if (!response.ok) throw new SecFetchError(response.status, url);
   return response.json();

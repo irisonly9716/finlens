@@ -35,8 +35,8 @@ empty.
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | ✓ | ✓ | — (`.env.local`) | public: RLS decides what it can read | Secret (Vercel's default; Config would also be fine) | Supabase → **Settings → API Keys** → Publishable key (`sb_publishable_…`) | #19 |
 | `SUPABASE_SECRET_KEY` | ✓ | — | — | server-only: bypasses RLS; read only by `src/lib/sources/supabase-admin.ts` | Secret | Supabase → **Settings → API Keys** → Secret keys: a dedicated key named `finlens_cron` (`sb_secret_…`) | #18 (news cron) |
 | `CRON_SECRET` | ✓ | — | — | server-only; Vercel Cron sends it as `Authorization: Bearer …` | Secret | a random string of at least 16 characters, e.g. `openssl rand -hex 32` | #18 (news cron) |
-| `ANTHROPIC_API_KEY` | ✓ | ✓ | — | server-only | Secret | Anthropic Console | #17 |
-| `ANTHROPIC_MODEL` | optional | optional | — | server-only | Config | defaults to `claude-opus-5-5` | #17 |
+| `ANTHROPIC_API_KEY` | ✓ | ✓ | — | server-only | Secret | Anthropic Console | not used in v1: the AI summary is backlog #37, which plans the OpenAI SDK |
+| `ANTHROPIC_MODEL` | optional | optional | — | server-only | Config | defaults to `claude-opus-5-5` | not used in v1 (backlog #37) |
 
 - **Types:** the dashboard offers **Config** (readable) or **Secret** (write-only
   after saving). Older docs call Secret "Sensitive".
@@ -153,7 +153,8 @@ in this repo, so the project owner applies each one by hand in the dashboard:
 3. Check the result:
    - **Table Editor** → `watchlists` shows **RLS enabled**.
    - **Authentication → Policies** lists `watchlists_select_own`,
-     `watchlists_insert_own` and `watchlists_delete_own`.
+     `watchlists_insert_own` and `watchlists_delete_own`, and after the F6-2
+     migration also `watchlists_update_own`.
 4. Record it in the PR description: the file name and the date it was applied.
 
 Apply a migration before deploying the code that needs it. Merging to `main` deploys
@@ -162,6 +163,7 @@ production, which reads the same database.
 | Migration | What it does | Applied |
 | --- | --- | --- |
 | `20261213120000_watchlists.sql` | `watchlists (user_id, cik, created_at)`, primary key `(user_id, cik)`, RLS with select / insert / delete for the owner; no access for `anon` | 2026-12-13 (#16) |
+| `20261213230000_watchlist_seen.sql` | F6-2 baseline columns `seen_at` (default `now()`) and `seen_margins` (jsonb); the owner may update only those two columns (column grant + policy `watchlists_update_own`) | 2026-12-13 (#16, F6-2) |
 | `20261214010000_news_items.sql` | `news_items (cik, url, title, domain, published_at, fetched_at)`, primary key `(cik, url)`, index on `(cik, published_at desc)`; RLS with select for everyone (`anon`, `authenticated`); no write grants: only the news cron writes, with the secret key | 2026-12-13 (#18) |
 
 ### When the free project is paused

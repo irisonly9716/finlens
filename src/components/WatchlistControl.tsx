@@ -2,12 +2,13 @@ import Link from "next/link";
 import type { JSX } from "react";
 import { WatchlistButton } from "@/components/WatchlistButton";
 import { createSupabaseServerClient, getCurrentUser } from "@/lib/sources/supabase-server";
-import { isOnWatchlist } from "@/lib/sources/watchlist";
+import { listWatchlist, WATCHLIST_LIMIT } from "@/lib/sources/watchlist";
 
 /**
  * The company page's watchlist control (F6-1). Signed out: a link to sign in that
- * returns here. Signed in: "Add to watchlist", or "In your watchlist" with Remove.
- * Renders nothing when Supabase isn't configured.
+ * returns here. Signed in: "Add to watchlist", or "In your watchlist" with Remove, or,
+ * when the list already holds WATCHLIST_LIMIT companies, a "full" message instead of
+ * Add (the add action refuses too). Renders nothing when Supabase isn't configured.
  */
 export async function WatchlistControl({
   cik,
@@ -36,21 +37,27 @@ export async function WatchlistControl({
     );
   }
 
-  const listed = await isOnWatchlist(supabase, user.id, cik);
-  if (!listed.ok) {
-    console.error("Watchlist lookup failed", { reason: listed.reason });
+  const list = await listWatchlist(supabase, user.id);
+  if (!list.ok) {
+    console.error("Watchlist lookup failed", { reason: list.reason });
     return <p className="mt-3 text-sm">The watchlist is temporarily unavailable.</p>;
   }
+  const listed = list.value.includes(cik);
+  const full = list.value.length >= WATCHLIST_LIMIT;
 
   return (
     <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-      {listed.value ? (
+      {listed ? (
         <>
           <span>
             <span aria-hidden="true">★ </span>In your watchlist
           </span>
           <WatchlistButton kind="remove" cik={cik} returnTo={href} label={`${ticker} from your watchlist`} />
         </>
+      ) : full ? (
+        <p role="status">
+          Your watchlist is full ({WATCHLIST_LIMIT} companies). Remove one to add {ticker}.
+        </p>
       ) : (
         <WatchlistButton kind="add" cik={cik} returnTo={href} label={ticker} />
       )}

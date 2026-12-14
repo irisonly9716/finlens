@@ -4,7 +4,7 @@ Draft v0.2 · Nov 23, 2026 · Arianna Ge (solo)
 
 ## 1. Overview
 
-FinLens is a web app that gives self-directed investors a one-page view of a US public company: its key financial numbers from SEC filings, how it ranks against its industry peers, and a short AI brief of recent events. Every number links to the exact filing, period and line item it came from, and every AI claim cites a source that the app checks before showing it. FinLens explains companies; it never predicts prices or gives investment advice.
+FinLens is a web app that gives self-directed investors a one-page view of a US public company: its key financial numbers from SEC filings, how it ranks against its industry peers, and its recent developments: material events from its 8-K filings, sorted into categories. Every number and every event links to the exact filing it came from (for numbers, also the period and line item). An AI summary of recent developments, whose claims the app checks against cited sources before showing them, is in the backlog (#37), not in v1. FinLens explains companies; it never predicts prices or gives investment advice.
 
 ## 2. Problem
 
@@ -34,7 +34,7 @@ Assumptions to validate with 3+ Mom Test interviews (not scheduled in the two-sp
 
 | Role | Who | Can do |
 | --- | --- | --- |
-| Visitor | Anyone, no account | Search; company page; source drill-down; peer ranking; cached AI brief |
+| Visitor | Anyone, no account | Search; company page; source drill-down; peer ranking; recent developments |
 | Investor | A signed-in user | Everything a visitor can, plus a private watchlist with change flags |
 | Admin | The site operator | Review data-quality flags and unresolved concepts; set concept overrides; trigger a data refresh |
 
@@ -42,13 +42,13 @@ Permissions are enforced on the server (route checks and database row-level secu
 
 ## 4. Goals and success metrics
 
-**Goal:** an investor can see a company's key numbers, check where each one came from and how it compares with its peers, and catch up on recent events through claims that are all checked against sources, without opening a single filing.
+**Goal:** an investor can see a company's key numbers, check where each one came from and how it compares with its peers, and catch up on recent events from categorized 8-K filings that each link to their source, without opening a single filing.
 
 | Metric | Target | How we measure it |
 | --- | --- | --- |
 | Reported numbers that match the value in their source filing | 100% for the curated companies | Tests against saved SEC companyfacts excerpts (Apple, JPMorgan Chase) |
 | Numbers on the company page with a working source link or formula (F3) | 100% | Playwright E2E requests the source page of every number shown for 3 companies (AAPL, JPM, MSFT) and checks its sec.gov link format or formula; one filing link per company is opened on sec.gov |
-| AI brief claims whose cited ids and numbers pass the checker (F5) | ≥ 95% on the eval set; 100% of failing claims hidden | Eval with ~20 saved company bundles (backlog) |
+| AI summary claims whose cited ids and numbers pass the checker (backlog AI summary, #37) | ≥ 95% on the eval set; 100% of failing claims hidden | Eval with ~20 saved company bundles (backlog) |
 | New users who find a company and open a number's source without help | ≥ 4 of 5, each in ≤ 2 min | Usability test with 5 target users |
 | Company page load | Cached < 1 s; first fetch of a company < 5 s | Playwright timing in CI and Vercel analytics |
 | Line coverage of `src/lib/domain` | ≥ 80% | `npm run test:coverage` in CI |
@@ -58,7 +58,7 @@ Permissions are enforced on the server (route checks and database row-level secu
 
 Priorities use MoSCoW. Acceptance-criteria ids (e.g. `F2-2`) start the matching test names and appear in commit messages.
 
-- **Must:** F1 Find a company · F2 Key metrics · F3 See where a number came from · F5 Recent-developments brief · F6 Watchlist
+- **Must:** F1 Find a company · F2 Key metrics · F3 See where a number came from · F5 Recent developments (v1: categorized 8-K events; the AI summary, F5-1–F5-3, is backlog #37) · F6 Watchlist
 - **Should:** F4 Compare with peers
 - **Could:** F7 Fix data quality
 
@@ -98,9 +98,14 @@ Canonical metrics: revenue, gross profit, gross margin, operating income, operat
 - **F4-2** For each margin and ratio in the latest fiscal year, show the company's percentile among peers (rank-based, ties share the average rank).
 - **F4-3** Peers without a value for that metric are excluded from that metric only.
 
-### F5 — Recent-developments brief (Must)
+### F5 — Recent developments (Must)
 
 > As an investor, I want a short summary of what happened to a company recently, with a source for every claim, so that I can catch up quickly and still check everything.
+
+**Status (decided Dec 13, 2026): no AI summary in v1.** The AI summary moves to backlog issue #37 (OpenAI SDK). The input bundle, the output format, F5-1, F5-2, F5-3 and §7.2 below describe that backlog summary; the F5-1 and F5-2 checkers stay in the code for it.
+
+- **v1 "Recent developments"** on the company page: the company's 8-K and 8-K/A filings from the last 90 days, newest first, each with its filing date, its items, its F5-6 categories and severity, and a link to its filing index on sec.gov. News headlines join it once #18 lands.
+- v1 keeps F5-4 (reworded below), F5-5 and F5-6.
 
 Input bundle: the company's 8-K filings from the last 90 days (item codes, filing date, short excerpt), news headlines from the last 30 days, and the F2 metrics. Every item in the bundle has a stable source id (`m:gross_margin:FY2025`, `f:<accession>`, `n:<id>`).
 
@@ -117,8 +122,8 @@ Output (structured JSON): 3–5 `events` `{title, sentiment: positive|negative|n
   - Matching: a summary number matches if some number in one of the event's cited sources, rounded half away from zero to the summary number's shown precision, equals it. Shown precision is one unit of the last shown digit in the shown scale: `38.2%` → 0.001, `$391.0 billion` → 100,000,000, `$391 billion` → 1,000,000,000. Absolute values are compared (direction is shown with words, sources may be negative). Cited ids without numbers in the map, including unknown ids, add no numbers.
   - Result: each distinct unmatched number (by text as written, without its sign) adds `unmatched_number:<text>`, once, in order of appearance, e.g. `unmatched_number:$391.0 billion`, and the event becomes `unverified`. Reasons from F5-1 come first, and an event with `no_sources` is still checked. A summary with no numbers passes.
 - **F5-3** A brief is generated at most once per company per day; later visits read the cached brief.
-- **F5-4** With no 8-Ks and no news in range, no model call is made and the page says so.
-- **F5-5** The brief always shows the disclaimer "For informational purposes only. Not investment advice."
+- **F5-4** With no 8-Ks and no news in range, the recent-developments section says so (with the backlog AI summary: and no model call is made).
+- **F5-5** The recent-developments section (and the backlog AI summary) always shows the disclaimer "For informational purposes only. Not investment advice."
 - **F5-6 8-K categories.** 8-K item codes map to event categories before the model sees them: 2.02 earnings; 5.02 leadership change; 1.01/1.02 material agreement; 2.01 acquisition or disposition; 2.05/2.06 restructuring or impairment; 4.01/4.02 auditor change or non-reliance (high severity); 1.05 cybersecurity incident (high severity). Items 7.01, 8.01 and 9.01 alone are "other".
   - Input is one 8-K's raw `items` string from the submissions JSON (e.g. `"2.02,9.01"`), split on commas with spaces trimmed. Output is `{categories, severity}`.
   - Category ids: `earnings`, `leadership_change`, `material_agreement`, `acquisition_or_disposition`, `restructuring_or_impairment`, `auditor_change_or_non_reliance`, `cybersecurity_incident`, `other`.
@@ -133,10 +138,15 @@ Output (structured JSON): 3–5 `events` `{title, sentiment: positive|negative|n
 
 ### F6 — Watchlist (Must)
 
-> As a signed-in investor, I want a private watchlist that tells me what changed since my last visit, so that I don't have to check every company by hand.
+> As a signed-in investor, I want a private watchlist that tells me what changed since I last looked, so that I don't have to check every company by hand.
 
 - **F6-1** Signed-in users can add and remove companies; the list is private (row-level security: users read and write only their own rows).
-- **F6-2** Each watchlist row shows flags since the user's last visit: a new 10-K, 10-Q or 8-K filed, or a margin that moved more than 3 percentage points.
+  - A watchlist holds at most 20 companies; adding one more is refused with a message. That keeps a `/watchlist` view on a cold cache within SEC fair access (§7.1).
+- **F6-2** Each watchlist row shows flags since the user last marked it as seen: a new 10-K, 10-Q or 8-K filed, or a margin that moved more than 3 percentage points.
+  - **Baseline:** each row has a "Mark as seen" form, and the page has a "Mark all as seen" form (they work without JavaScript). Adding a company sets its first baseline. Why not "since the last visit": updating a baseline while the page renders would be a side effect of rendering (and of prefetching).
+  - **Filings:** as in F2-5, 10-K, 10-Q and 8-K filings, their amendments (10-K/A, 10-Q/A, 8-K/A) and 10-KT transition reports count; amendments are labeled as amendments. A filing is new when SEC accepted it after the baseline.
+  - **Margins:** the gross, operating and net margin of the latest fiscal quarter shown on the company page, compared with the same margins when the row was marked as seen. A move flags when it is more than 3 percentage points either way (exactly 3 doesn't); a missing margin on either side doesn't flag.
+  - Flags use an icon and text, e.g. "New 8-K filed Dec 11, 2026", "Net margin ▲ 4.1 pp".
 
 ### F7 — Fix data quality (Could)
 
@@ -147,10 +157,10 @@ Output (structured JSON): 3–5 `events` `{title, sentiment: positive|negative|n
 
 ## 6. UI/UX requirements
 
-- **Main screens:** home with search; search results (with the F1-3 empty state); company page (metrics by year and quarter, flags, peer percentiles, AI brief); source drill-down page (one per number, server-rendered so it works without JavaScript); sign in and sign up; watchlist; admin data-quality page.
+- **Main screens:** home with search; search results (with the F1-3 empty state); company page (metrics by year and quarter, flags, peer percentiles, recent developments); source drill-down page (one per number, server-rendered so it works without JavaScript); sign in and sign up; watchlist; admin data-quality page.
 - **The company page is the focus:** company name, ticker, CIK and the latest fiscal year's numbers are visible without scrolling.
 - **Numbers are clear:** units are shown (USD millions), periods use fiscal labels such as `FY2025` and `Q2 FY2025`, derived values say "derived", and a missing value shows "—" with its reason, never `0`.
-- **Trust is visible:** every number opens its source; the brief always shows the disclaimer; headlines always show "News via the GDELT Project" with a link.
+- **Trust is visible:** every number opens its source; the recent-developments section always shows the disclaimer; headlines always show "News via the GDELT Project" with a link.
 - **Mobile first:** one column on phones; wide tables scroll inside their own container instead of the page.
 - **Accessible:** WCAG 2.1 AA, full keyboard use, visible focus, a label on every form field, contrast at least 4.5:1, flags that use an icon and text rather than color alone, and a table view for every chart. Search works without JavaScript.
 - **Status codes without JavaScript:** a lowercase or dotted ticker URL (`/company/aapl`, `/company/brk.b`) and an exact-ticker search redirect with a real `307`. An unknown ticker (`/company/ZZZQQQ` and its source pages) shows the F1-3 empty state, and a source page that doesn't exist (bad period or metric, or no data such as `FY1990`) shows "Source page not found"; both render in place with status `200` and a `noindex` tag, not as a redirect or a `404`. With Cache Components the prerendered shell starts the response with `200` before a page's own checks run (`node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/loading.md`, "Status codes"), so a status that depends on the URL must be decided before rendering.
@@ -184,6 +194,8 @@ Output (structured JSON): 3–5 `events` `{title, sentiment: positive|negative|n
 - **Terms:** a 10-K, 10-Q and 8-K are the annual report, the quarterly report and a current report on a material event. XBRL tags make filings machine-readable; a us-gaap concept is one tag, such as `Revenues`. A CIK is the SEC's company id, an accession number identifies one filing, and an SIC code is the company's industry code.
 
 ### 7.2 AI brief design (F5)
+
+**Backlog (#37), not in v1:** v1 has no AI summary (§5 F5). This is the original Claude design; #37 plans the OpenAI SDK instead and updates this section when it starts.
 
 - **Model:** `claude-opus-5-5` by default, configurable through the `ANTHROPIC_MODEL` environment variable; `effort: "low"` to start, tuned with the eval.
 - **Structured outputs:** request JSON that matches a schema (`output_config.format`, validated with Zod via the SDK's `messages.parse()`). The API's built-in Citations feature is not used: it cannot be combined with structured outputs, and FinLens needs its own source ids anyway.
@@ -226,8 +238,8 @@ graph LR
 | Sprint | Dates | Scope |
 | --- | --- | --- |
 | 1 | Nov 23 – Dec 10 | Scaffold, CLAUDE.md, F1 with its E2E test, F2 domain logic, the F5-6 and F5-1 checks, sprint plans |
-| 2 | Dec 11 – Dec 15 | F5-2 checker, F2 company page, F3, F5 brief, F6 (auth + watchlist), CI, deploy, README; F4 last, if time |
-| Backlog | — | Could-haves as `enhancement` issues with no milestone: F7, the AI brief eval |
+| 2 | Dec 11 – Dec 15 | F5-2 checker, F2 company page, F3, F5 recent developments (8-K events, no AI summary), F6 (auth + watchlist), CI, deploy, README; F4 last, if time |
+| Backlog | — | Could-haves as `enhancement` issues with no milestone: F7, the F5 AI summary (#37) and its eval |
 
 Each sprint is a GitHub milestone, and its plan is in `docs/sprints/sprint-N/planning.md`. The first plan had three sprints. They became two: Sprint 1 holds all the work done through Dec 10, and Sprint 2 holds the rest, with the scope cut to the minimum (reasons in the Sprint 2 plan).
 
@@ -246,5 +258,5 @@ Final submission: Finals Week (Dec 14–20; exact date on Canvas).
 
 **Open questions**
 
-- Model for F5: keep `claude-opus-5-5`, or switch `ANTHROPIC_MODEL` to a cheaper model after the eval shows whether quality holds.
+- Model for the backlog F5 AI summary (#37): which model, chosen after the eval shows whether quality holds.
 - Which ~20 companies form the curated starting set (spread across 4–5 industries).
