@@ -104,7 +104,7 @@ Canonical metrics: revenue, gross profit, gross margin, operating income, operat
 
 **Status (decided Dec 13, 2026): no AI summary in v1.** The AI summary moves to backlog issue #37 (OpenAI SDK). The input bundle, the output format, F5-1, F5-2, F5-3 and §7.2 below describe that backlog summary; the F5-1 and F5-2 checkers stay in the code for it.
 
-- **v1 "Recent developments"** on the company page: the company's 8-K and 8-K/A filings from the last 90 days, newest first, each with its filing date, its items, its F5-6 categories and severity, and a link to its filing index on sec.gov. News headlines join it once #18 lands.
+- **v1 "Recent developments"** on the company page: the company's 8-K and 8-K/A filings from the last 90 days, newest first, each with its filing date, its items, its F5-6 categories and severity, and a link to its filing index on sec.gov, then the company's GDELT news headlines from the last 30 days (F5-7, #18).
 - v1 keeps F5-4 (reworded below), F5-5 and F5-6.
 
 Input bundle: the company's 8-K filings from the last 90 days (item codes, filing date, short excerpt), news headlines from the last 30 days, and the F2 metrics. Every item in the bundle has a stable source id (`m:gross_margin:FY2025`, `f:<accession>`, `n:<id>`).
@@ -122,7 +122,7 @@ Output (structured JSON): 3–5 `events` `{title, sentiment: positive|negative|n
   - Matching: a summary number matches if some number in one of the event's cited sources, rounded half away from zero to the summary number's shown precision, equals it. Shown precision is one unit of the last shown digit in the shown scale: `38.2%` → 0.001, `$391.0 billion` → 100,000,000, `$391 billion` → 1,000,000,000. Absolute values are compared (direction is shown with words, sources may be negative). Cited ids without numbers in the map, including unknown ids, add no numbers.
   - Result: each distinct unmatched number (by text as written, without its sign) adds `unmatched_number:<text>`, once, in order of appearance, e.g. `unmatched_number:$391.0 billion`, and the event becomes `unverified`. Reasons from F5-1 come first, and an event with `no_sources` is still checked. A summary with no numbers passes.
 - **F5-3** A brief is generated at most once per company per day; later visits read the cached brief.
-- **F5-4** With no 8-Ks and no news in range, the recent-developments section says so (with the backlog AI summary: and no model call is made).
+- **F5-4** With no 8-Ks in the last 90 days and no headlines in the last 30 days, the recent-developments section shows one combined message, "No 8-K filings in the last 90 days and no news in the last 30 days." (with the backlog AI summary: and no model call is made). With 8-Ks but no headlines it shows the 8-K list and no news block; with headlines but no 8-Ks it says "No 8-K filings in the last 90 days." and shows the headlines. When SEC can't be reached, it says so and still shows any headlines.
 - **F5-5** The recent-developments section (and the backlog AI summary) always shows the disclaimer "For informational purposes only. Not investment advice."
 - **F5-6 8-K categories.** 8-K item codes map to event categories before the model sees them: 2.02 earnings; 5.02 leadership change; 1.01/1.02 material agreement; 2.01 acquisition or disposition; 2.05/2.06 restructuring or impairment; 4.01/4.02 auditor change or non-reliance (high severity); 1.05 cybersecurity incident (high severity). Items 7.01, 8.01 and 9.01 alone are "other".
   - Input is one 8-K's raw `items` string from the submissions JSON (e.g. `"2.02,9.01"`), split on commas with spaces trimmed. Output is `{categories, severity}`.
@@ -130,6 +130,11 @@ Output (structured JSON): 3–5 `events` `{title, sentiment: positive|negative|n
   - A multi-item 8-K gets every distinct category, listed once each in the order its items first appear (`"2.02,5.02,9.01"` → `earnings`, `leadership_change`).
   - Items not in the list above (e.g. 3.01, 5.07, 2.03) count like 7.01/8.01/9.01. `other` appears only when no listed item is present, and an empty `items` string is `other`.
   - `severity` is `high` if any category is high severity, otherwise `normal`.
+- **F5-7 News headlines.** A company shows its GDELT headlines (§7.1) from the last 30 days, newest first, at most 10, each with its title, publisher domain, date and link. Titles must contain the company's short name, ignoring case. "News via the GDELT Project", linked to https://www.gdeltproject.org/, appears wherever headlines appear. A daily job fetches and stores them; page views never call GDELT.
+  - Short name: the SEC company name without trailing corporate suffixes (Inc, Incorporated, Corp, Corporation, Co, & Co, Company, Companies, Holdings, Holding, Group, plc, Ltd, Limited, N.A., LP, LLC, and the like), state tags such as `/DE/`, and commas and trailing dots. Suffixes come off the end only, repeatedly: "Apple Inc." → "Apple", "JPMORGAN CHASE & CO" → "JPMORGAN CHASE" (the SEC's case is kept, since matching ignores case), "Procter & Gamble Co" → "Procter & Gamble". A name with nothing left is `null` with reason `no_name`.
+  - A title matches when it contains the short name as a whole word or phrase, ignoring case and runs of whitespace ("Apple's" matches "Apple"; "Pineapple" doesn't).
+  - Publish time is GDELT's `seendate`, `YYYYMMDDTHHMMSSZ` in UTC (`20261211T143000Z`); a headline with an invalid date is dropped. The last 30 days run from `now` − 30 days to `now`, both inclusive; `now` is passed in.
+  - Only `http(s)` URLs and titles of 1–500 characters after trimming are kept. The same URL twice keeps its newest copy; equal times keep GDELT's order. An empty publisher domain falls back to the URL's host.
 
 ### F6 — Watchlist (Must)
 
