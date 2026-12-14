@@ -133,10 +133,15 @@ Output (structured JSON): 3–5 `events` `{title, sentiment: positive|negative|n
 
 ### F6 — Watchlist (Must)
 
-> As a signed-in investor, I want a private watchlist that tells me what changed since my last visit, so that I don't have to check every company by hand.
+> As a signed-in investor, I want a private watchlist that tells me what changed since I last looked, so that I don't have to check every company by hand.
 
 - **F6-1** Signed-in users can add and remove companies; the list is private (row-level security: users read and write only their own rows).
-- **F6-2** Each watchlist row shows flags since the user's last visit: a new 10-K, 10-Q or 8-K filed, or a margin that moved more than 3 percentage points.
+  - A watchlist holds at most 20 companies; adding one more is refused with a message. That keeps a `/watchlist` view on a cold cache within SEC fair access (§7.1).
+- **F6-2** Each watchlist row shows flags since the user last marked it as seen: a new 10-K, 10-Q or 8-K filed, or a margin that moved more than 3 percentage points.
+  - **Baseline:** each row has a "Mark as seen" form, and the page has a "Mark all as seen" form (they work without JavaScript). Adding a company sets its first baseline. Why not "since the last visit": updating a baseline while the page renders would be a side effect of rendering (and of prefetching).
+  - **Filings:** as in F2-5, 10-K, 10-Q and 8-K filings, their amendments (10-K/A, 10-Q/A, 8-K/A) and 10-KT transition reports count; amendments are labeled as amendments. A filing is new when SEC accepted it after the baseline.
+  - **Margins:** the gross, operating and net margin of the latest fiscal quarter shown on the company page, compared with the same margins when the row was marked as seen. A move flags when it is more than 3 percentage points either way (exactly 3 doesn't); a missing margin on either side doesn't flag.
+  - Flags use an icon and text, e.g. "New 8-K filed Dec 11, 2026", "Net margin ▲ 4.1 pp".
 
 ### F7 — Fix data quality (Could)
 
