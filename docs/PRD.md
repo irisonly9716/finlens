@@ -125,6 +125,11 @@ Output (structured JSON): 3–5 `events` `{title, sentiment: positive|negative|n
   - A multi-item 8-K gets every distinct category, listed once each in the order its items first appear (`"2.02,5.02,9.01"` → `earnings`, `leadership_change`).
   - Items not in the list above (e.g. 3.01, 5.07, 2.03) count like 7.01/8.01/9.01. `other` appears only when no listed item is present, and an empty `items` string is `other`.
   - `severity` is `high` if any category is high severity, otherwise `normal`.
+- **F5-7 News headlines.** A company shows its GDELT headlines (§7.1) from the last 30 days, newest first, at most 10, each with its title, publisher domain, date and link. Titles must contain the company's short name, ignoring case. "News via the GDELT Project", linked to https://www.gdeltproject.org/, appears wherever headlines appear. A daily job fetches and stores them; page views never call GDELT.
+  - Short name: the SEC company name without trailing corporate suffixes (Inc, Incorporated, Corp, Corporation, Co, & Co, Company, Companies, Holdings, Holding, Group, plc, Ltd, Limited, N.A., LP, LLC, and the like), state tags such as `/DE/`, and commas and trailing dots. Suffixes come off the end only, repeatedly: "Apple Inc." → "Apple", "JPMORGAN CHASE & CO" → "JPMORGAN CHASE" (the SEC's case is kept, since matching ignores case), "Procter & Gamble Co" → "Procter & Gamble". A name with nothing left is `null` with reason `no_name`.
+  - A title matches when it contains the short name as a whole word or phrase, ignoring case and runs of whitespace ("Apple's" matches "Apple"; "Pineapple" doesn't).
+  - Publish time is GDELT's `seendate`, `YYYYMMDDTHHMMSSZ` in UTC (`20261211T143000Z`); a headline with an invalid date is dropped. The last 30 days run from `now` − 30 days to `now`, both inclusive; `now` is passed in.
+  - Only `http(s)` URLs and titles of 1–500 characters after trimming are kept. The same URL twice keeps its newest copy; equal times keep GDELT's order. An empty publisher domain falls back to the URL's host.
 
 ### F6 — Watchlist (Must)
 

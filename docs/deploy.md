@@ -86,7 +86,8 @@ empty.
 ## Supabase
 
 - Project `finlens`, Free plan, region **East US (North Virginia)**.
-- Tables: `watchlists` (#16), owner-only through row-level security. Previews share
+- Tables: `watchlists` (#16), owner-only through row-level security; `news_items`
+  (#18), public headlines that anyone may read and only the news cron writes. Previews share
   the production project, and RLS on every user-owned table keeps user data separate.
 - **CI uses the production project too:** there's only one. The E2E job signs in as
   two dedicated test users and touches only those users' own rows.
@@ -160,6 +161,7 @@ production, which reads the same database.
 | Migration | What it does | Applied |
 | --- | --- | --- |
 | `20261213120000_watchlists.sql` | `watchlists (user_id, cik, created_at)`, primary key `(user_id, cik)`, RLS with select / insert / delete for the owner; no access for `anon` | 2026-12-13 (#16) |
+| `20261214010000_news_items.sql` | `news_items (cik, url, title, domain, published_at, fetched_at)`, primary key `(cik, url)`, index on `(cik, published_at desc)`; RLS with select for everyone (`anon`, `authenticated`); no write grants: only the news cron writes, with the secret key | not yet (#18) |
 
 ### When the free project is paused
 
