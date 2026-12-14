@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  peerMarginValues,
-  percentileRank,
-  selectPeers,
-  type Frames,
-  type SicIndex,
-} from "./peers";
+import { peerMarginValues, percentileRank, selectPeers, type Frames, type SicIndex } from "./peers";
 
 // Inputs are small hand-made rows, not SEC excerpts: this PR was written without an SEC
 // User-Agent, so nothing could be fetched. The rows follow the documented shapes: an SIC
@@ -109,15 +103,12 @@ describe("selectPeers", () => {
     });
   });
 
-  it.each(["", "35710", "357A", " 3571", "-357"])(
-    'F4-1: a company with SIC "%s" has no SIC',
-    (sic) => {
-      expect(selectPeers({ [COMPANY]: sic, [cik(2)]: "3571" }, COMPANY)).toEqual({
-        group: null,
-        reason: "no_sic",
-      });
-    },
-  );
+  it.each(["", "35710", "357A", " 3571", "-357"])('F4-1: a company with SIC "%s" has no SIC', (sic) => {
+    expect(selectPeers({ [COMPANY]: sic, [cik(2)]: "3571" }, COMPANY)).toEqual({
+      group: null,
+      reason: "no_sic",
+    });
+  });
 });
 
 describe("peerMarginValues", () => {

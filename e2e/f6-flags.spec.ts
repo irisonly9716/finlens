@@ -89,8 +89,13 @@ test.describe("#16 F6-2: change flags without JavaScript", () => {
 
     const flags = aaplChanges(page).getByRole("link", { name: /^New (10-K|10-Q|8-K)/ });
     await expect(flags.first()).toBeVisible({ timeout: LOAD_TIMEOUT });
-    await expect(flags.first()).toHaveAttribute("href", /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/320193\//);
-    await expect(flags.first()).toHaveText(/^New (10-K|10-Q|8-K)(\/A \(amendment\))? filed [A-Z][a-z]{2} \d{1,2}, \d{4}$/);
+    await expect(flags.first()).toHaveAttribute(
+      "href",
+      /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/320193\//,
+    );
+    await expect(flags.first()).toHaveText(
+      /^New (10-K|10-Q|8-K)(\/A \(amendment\))? filed [A-Z][a-z]{2} \d{1,2}, \d{4}$/,
+    );
 
     const response = await submit(page, "Mark as seen for AAPL");
     expect(redirectOf(response)).toEqual({ status: 303, location: "/watchlist" });
@@ -118,7 +123,9 @@ test.describe("#16 F6-2: change flags without JavaScript", () => {
     await expect(aaplChanges(page)).toHaveCount(0);
   });
 
-  test("F6-2: adding a company sets its first baseline, so it starts with no flags", async ({ page }) => {
+  test("F6-2: adding a company sets its first baseline, so it starts with no flags", async ({
+    page,
+  }) => {
     test.skip(!userAReady, SKIP_USER_A);
     await signInThroughForm(page, userA);
     await page.goto("/company/AAPL");
@@ -143,7 +150,9 @@ test.describe("#16 F6-2: change flags without JavaScript", () => {
 
     await signInThroughForm(page, userA, "/sign-in?next=%2Fcompany%2FAAPL");
     await expectCompanyHeading(page, "AAPL");
-    await expect(page.getByText("Your watchlist is full (20 companies). Remove one to add AAPL.")).toBeVisible();
+    await expect(
+      page.getByText("Your watchlist is full (20 companies). Remove one to add AAPL."),
+    ).toBeVisible();
     await expect(page.getByRole("button", { name: /^Add to watchlist/ })).toHaveCount(0);
   });
 });
@@ -159,7 +168,10 @@ test.describe("#16 F6-2 privacy: baselines through the API", () => {
       .eq("cik", MSFT);
     expect(seen.error).toBeNull();
     expect(seen.count).toBe(1);
-    const cik = await client.from("watchlists").update({ cik: AAPL, seen_at: LONG_AGO() }).eq("cik", MSFT);
+    const cik = await client
+      .from("watchlists")
+      .update({ cik: AAPL, seen_at: LONG_AGO() })
+      .eq("cik", MSFT);
     expect(cik.error?.code).toBe("42501"); // no update grant on cik
   });
 

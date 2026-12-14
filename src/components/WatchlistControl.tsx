@@ -26,11 +26,7 @@ export async function WatchlistControl({
   if (user === null) {
     return (
       <p className="mt-3 text-sm">
-        <Link
-          href={`/sign-in?next=${encodeURIComponent(href)}`}
-          prefetch={false}
-          className="underline"
-        >
+        <Link href={`/sign-in?next=${encodeURIComponent(href)}`} prefetch={false} className="underline">
           Sign in to add {ticker} to your watchlist
         </Link>
       </p>
@@ -52,7 +48,12 @@ export async function WatchlistControl({
           <span>
             <span aria-hidden="true">★ </span>In your watchlist
           </span>
-          <WatchlistButton kind="remove" cik={cik} returnTo={href} label={`${ticker} from your watchlist`} />
+          <WatchlistButton
+            kind="remove"
+            cik={cik}
+            returnTo={href}
+            label={`${ticker} from your watchlist`}
+          />
         </>
       ) : full ? (
         <p role="status">

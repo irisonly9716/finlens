@@ -118,7 +118,11 @@ export async function fetchGdeltArticles(
  * summary says how the request failed.
  */
 function networkFailure(error: unknown): GdeltFailure {
-  const cause: unknown = typeof error === "object" && error !== null ? (error as { cause?: unknown }).cause : undefined;
-  const code: unknown = typeof cause === "object" && cause !== null ? (cause as { code?: unknown }).code : undefined;
-  return typeof code === "string" && /^[A-Z0-9_]{1,40}$/.test(code) ? `network_error:${code}` : "network_error";
+  const cause: unknown =
+    typeof error === "object" && error !== null ? (error as { cause?: unknown }).cause : undefined;
+  const code: unknown =
+    typeof cause === "object" && cause !== null ? (cause as { code?: unknown }).code : undefined;
+  return typeof code === "string" && /^[A-Z0-9_]{1,40}$/.test(code)
+    ? `network_error:${code}`
+    : "network_error";
 }

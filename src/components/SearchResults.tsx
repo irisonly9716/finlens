@@ -32,13 +32,7 @@ function CompanyList({
 }
 
 /** Renders a search outcome: matches (F1-2) or the empty state with suggestions (F1-3). */
-export function SearchResults({
-  query,
-  result,
-}: {
-  query: string;
-  result: SearchResult;
-}): JSX.Element {
+export function SearchResults({ query, result }: { query: string; result: SearchResult }): JSX.Element {
   switch (result.kind) {
     case "empty_query":
       return <p>Enter a ticker (e.g. AAPL) or the start of a company name.</p>;
@@ -56,8 +50,7 @@ export function SearchResults({
       return (
         <section>
           <h2 className="mb-2 text-lg font-semibold">
-            {result.companies.length} {result.companies.length === 1 ? "match" : "matches"} for “
-            {query}”
+            {result.companies.length} {result.companies.length === 1 ? "match" : "matches"} for “{query}”
           </h2>
           <CompanyList companies={result.companies} label="Search results" />
         </section>

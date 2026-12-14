@@ -50,7 +50,10 @@ describe("F2-6 gross profit consistency", () => {
     expect(check.checked).toBe(true);
     if (!check.checked) return;
     expect(check.inputs.revenue.value).toBe(391035 * M);
-    expect(check.inputs.cost_of_revenue).toMatchObject({ concept: "CostOfGoodsAndServicesSold", value: 210352 * M });
+    expect(check.inputs.cost_of_revenue).toMatchObject({
+      concept: "CostOfGoodsAndServicesSold",
+      value: 210352 * M,
+    });
     expect(check.inputs.gross_profit.source.fact.accn).toBe("0000320193-26-000026");
   });
 

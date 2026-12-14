@@ -38,9 +38,7 @@ test.describe("#33: ticker case is redirected before rendering (F1-1)", () => {
     });
   }
 
-  test("F1-1: /company/BRKB is a 200 with a canonical link to /company/BRK-B", async ({
-    request,
-  }) => {
+  test("F1-1: /company/BRKB is a 200 with a canonical link to /company/BRK-B", async ({ request }) => {
     const response = await request.get("/company/BRKB", { maxRedirects: 0 });
     expect(response.status()).toBe(200);
     expect(await response.text()).toContain('<link rel="canonical" href="/company/BRK-B"/>');
@@ -96,7 +94,7 @@ test.describe("#33: search redirects through the /go route handler (F1-1)", () =
   test.describe("without JavaScript", () => {
     test.use({ javaScriptEnabled: false });
 
-    test("F1-1: the home form sends \"AAPL\" through /go to the company page", async ({ page }) => {
+    test('F1-1: the home form sends "AAPL" through /go to the company page', async ({ page }) => {
       await page.goto("/");
       await expect(page.getByRole("search")).toHaveAttribute("action", "/go");
       const field = page.getByLabel("Ticker or company name");

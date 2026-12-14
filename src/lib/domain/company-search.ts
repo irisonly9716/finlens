@@ -67,10 +67,7 @@ export function buildCompanyIndex(rows: readonly TickerRow[]): CompanyEntry[] {
   return index;
 }
 
-export function searchCompanies(
-  index: readonly CompanyEntry[],
-  query: string,
-): SearchResult {
+export function searchCompanies(index: readonly CompanyEntry[], query: string): SearchResult {
   const tickerQuery = normalizeTicker(query);
   if (tickerQuery === "") return { kind: "empty_query" };
 
@@ -137,10 +134,7 @@ function isOneEditApart(a: string, b: string): boolean {
  * prefix matches, then name prefix matches; SEC file order within each group, no
  * duplicates, at most 5.
  */
-export function suggestCompanies(
-  index: readonly CompanyEntry[],
-  query: string,
-): CompanyEntry[] {
+export function suggestCompanies(index: readonly CompanyEntry[], query: string): CompanyEntry[] {
   const tickerQuery = normalizeTicker(query);
   const nameQuery = normalizeName(query);
   if (tickerQuery === "" && nameQuery === "") return [];

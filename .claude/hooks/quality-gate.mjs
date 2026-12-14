@@ -52,11 +52,10 @@ function checkoutWithHook(dir) {
 
 function changedCodeFiles(cwd) {
   // -z: NUL-separated, paths unquoted. A rename lists both paths; either can match.
-  const git = spawnSync(
-    "git",
-    ["status", "--porcelain=v1", "-z", "--untracked-files=all"],
-    { cwd, encoding: "utf8" },
-  );
+  const git = spawnSync("git", ["status", "--porcelain=v1", "-z", "--untracked-files=all"], {
+    cwd,
+    encoding: "utf8",
+  });
   if (git.error || git.status !== 0) return null;
   return git.stdout.split("\0").filter((entry) => CODE_FILE.test(entry));
 }

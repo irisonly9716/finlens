@@ -56,10 +56,7 @@ function nextRequestSlot(): Promise<void> {
 }
 
 /** GET a JSON document from SEC with the required User-Agent, spaced ≥ 110 ms apart. */
-export async function secFetchJson(
-  url: string,
-  fetchImpl: FetchLike = fetch,
-): Promise<unknown> {
+export async function secFetchJson(url: string, fetchImpl: FetchLike = fetch): Promise<unknown> {
   const userAgent = secUserAgent();
   await nextRequestSlot();
   const response = await fetchImpl(url, {
@@ -120,10 +117,7 @@ const F2_CONCEPTS: readonly string[] = [...new Set(Object.values(CONCEPT_LISTS).
  * Downloads companyfacts and returns only the USD facts of the us-gaap concepts F2 uses
  * (uncached; see company-facts.ts). HTTP 404 means SEC has no XBRL facts for the CIK: [].
  */
-export async function fetchCompanyFacts(
-  cik: string,
-  fetchImpl: FetchLike = fetch,
-): Promise<XbrlFact[]> {
+export async function fetchCompanyFacts(cik: string, fetchImpl: FetchLike = fetch): Promise<XbrlFact[]> {
   let json: unknown;
   try {
     json = await secFetchJson(companyFactsUrl(cik), fetchImpl);

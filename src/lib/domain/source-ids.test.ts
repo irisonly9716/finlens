@@ -39,9 +39,10 @@ describe("checkSourceIds", () => {
   });
 
   it("F5-1: marks a watch item with no source ids unverified with no_sources", () => {
-    expect(
-      checkSourceIds(brief([], [watchItem([])]), BUNDLE).watch_items[0].verification,
-    ).toEqual({ status: "unverified", reasons: ["no_sources"] });
+    expect(checkSourceIds(brief([], [watchItem([])]), BUNDLE).watch_items[0].verification).toEqual({
+      status: "unverified",
+      reasons: ["no_sources"],
+    });
   });
 
   it("F5-1: marks an event citing an id not in the bundle unverified, even with a valid id", () => {

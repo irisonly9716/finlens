@@ -107,9 +107,7 @@ describe("checkSummaryNumbers", () => {
 
   it("F5-2: still ignores a day after a month name when a word, not a unit, follows", () => {
     expect(check("On May 15 the company sold 15 million shares.")).toEqual(unmatched("15 million"));
-    expect(check("Filed Dec 4 to Dec 9, then May 15 by mail and Mar 3 the next day.")).toEqual(
-      VERIFIED,
-    );
+    expect(check("Filed Dec 4 to Dec 9, then May 15 by mail and Mar 3 the next day.")).toEqual(VERIFIED);
   });
 
   it("F5-2: checks a number with a unit or scale word after an item code list", () => {
@@ -161,9 +159,7 @@ describe("checkSummaryNumbers", () => {
       ["n:2", [0.12]],
     ]);
     const e = event("Sales rose 12%.", ["n:1", "n:404"]);
-    expect(checkSummaryNumbers(brief([e]), sources).events[0].verification).toEqual(
-      unmatched("12%"),
-    );
+    expect(checkSummaryNumbers(brief([e]), sources).events[0].verification).toEqual(unmatched("12%"));
   });
 
   it("F5-2: lists each distinct unmatched number once, in order of appearance", () => {

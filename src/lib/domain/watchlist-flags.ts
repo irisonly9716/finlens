@@ -71,11 +71,11 @@ export interface MarginMoveFlag {
 export type WatchlistFlag = NewFilingFlag | MarginMoveFlag;
 
 /** Flags since the baseline: new filings (newest first), then margin moves. */
-export function watchlistFlags(
-  baseline: WatchlistBaseline,
-  current: WatchlistCurrent,
-): WatchlistFlag[] {
-  return [...newFilings(baseline.seenAt, current), ...marginMoves(baseline.seenMargins, current.margins)];
+export function watchlistFlags(baseline: WatchlistBaseline, current: WatchlistCurrent): WatchlistFlag[] {
+  return [
+    ...newFilings(baseline.seenAt, current),
+    ...marginMoves(baseline.seenMargins, current.margins),
+  ];
 }
 
 /** Filings that count (F2-5 forms), newest acceptance first. */
@@ -113,7 +113,9 @@ function marginMoves(seen: MarginSnapshot | null, now: MarginSnapshot | null): M
     if (from === null || to === null) return [];
     const change = to - from;
     if (Math.abs(change) <= MARGIN_MOVE_LIMIT + EPSILON) return [];
-    return [{ kind: "margin_move", metric, from, to, change, fromPeriod: seen.period, toPeriod: now.period }];
+    return [
+      { kind: "margin_move", metric, from, to, change, fromPeriod: seen.period, toPeriod: now.period },
+    ];
   });
 }
 

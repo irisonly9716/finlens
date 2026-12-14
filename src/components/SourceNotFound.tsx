@@ -12,8 +12,8 @@ export function SourceNotFound(): JSX.Element {
     <>
       <h1 className="text-2xl font-semibold">Source page not found</h1>
       <p className="mt-4">
-        This source page doesn&apos;t exist: the period or metric isn&apos;t valid, or there is no
-        data for it.
+        This source page doesn&apos;t exist: the period or metric isn&apos;t valid, or there is no data
+        for it.
       </p>
       <p className="mt-4">
         <Link

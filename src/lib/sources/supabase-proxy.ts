@@ -35,9 +35,7 @@ export async function updateSession(
       setAll(cookiesToSet, headers) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) =>
-          response.cookies.set(name, value, options),
-        );
+        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
         // Cache-Control / Expires / Pragma: a response that sets auth cookies must
         // never be cached by Vercel's CDN.
         Object.entries(headers).forEach(([key, value]) => response.headers.set(key, value));

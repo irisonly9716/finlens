@@ -3,8 +3,7 @@ import type { JSX } from "react";
 import { signIn, signUp } from "@/app/actions/auth";
 import { PASSWORD_MIN_CHARS } from "@/lib/domain/auth-input";
 
-const FIELD =
-  "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
+const FIELD = "rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 
 function withNext(path: string, next: string): string {
   return next === "/watchlist" ? path : `${path}?next=${encodeURIComponent(next)}`;
@@ -35,7 +34,11 @@ export function AuthForm({
     <form action={signingUp ? signUp : signIn} className="flex max-w-sm flex-col gap-4">
       <input type="hidden" name="next" value={next} />
       {errorMessage !== null && (
-        <p id="form-error" role="alert" className="rounded border border-red-700 px-3 py-2 text-red-800 dark:text-red-300">
+        <p
+          id="form-error"
+          role="alert"
+          className="rounded border border-red-700 px-3 py-2 text-red-800 dark:text-red-300"
+        >
           <span aria-hidden="true">⚠ </span>
           {errorMessage}
         </p>
@@ -85,11 +88,17 @@ export function AuthForm({
       <p className="text-sm">
         {signingUp ? (
           <>
-            Already have an account? <Link href={withNext("/sign-in", next)} prefetch={false} className="underline">Sign in</Link>
+            Already have an account?{" "}
+            <Link href={withNext("/sign-in", next)} prefetch={false} className="underline">
+              Sign in
+            </Link>
           </>
         ) : (
           <>
-            No account yet? <Link href={withNext("/sign-up", next)} prefetch={false} className="underline">Create one</Link>
+            No account yet?{" "}
+            <Link href={withNext("/sign-up", next)} prefetch={false} className="underline">
+              Create one
+            </Link>
           </>
         )}
       </p>

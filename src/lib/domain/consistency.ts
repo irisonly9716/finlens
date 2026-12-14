@@ -31,7 +31,11 @@ type ResolvedInputs = Record<CheckInput, Map<string, ResolvedValue>>;
 function resolveInputs(values: readonly PeriodValue[], overrides: ConceptOverrides): ResolvedInputs {
   const byKey = (metric: CheckInput): Map<string, ResolvedValue> =>
     new Map(resolveMetric(metric, values, overrides).map((r) => [r.period.key, r]));
-  return { revenue: byKey("revenue"), cost_of_revenue: byKey("cost_of_revenue"), gross_profit: byKey("gross_profit") };
+  return {
+    revenue: byKey("revenue"),
+    cost_of_revenue: byKey("cost_of_revenue"),
+    gross_profit: byKey("gross_profit"),
+  };
 }
 
 function check(resolved: ResolvedInputs, key: string): ConsistencyCheck {

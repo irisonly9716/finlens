@@ -156,7 +156,8 @@ export function checkCommand(command) {
       const bad = badOption(argv.slice(3), GH_API_BAD_LONG, GH_API_BAD_SHORT);
       return bad ? `gh api option ${bad} is not a plain GET on this repository` : null;
     }
-    if (!GH_READ.has(`${sub} ${sub2}`)) return `gh ${sub} ${sub2 ?? ""} is not an allowed read-only command`;
+    if (!GH_READ.has(`${sub} ${sub2}`))
+      return `gh ${sub} ${sub2 ?? ""} is not an allowed read-only command`;
     const bad = badOption(argv.slice(3), GH_BAD_LONG, GH_BAD_SHORT);
     return bad ? `gh option ${bad} reads another repository` : null;
   }

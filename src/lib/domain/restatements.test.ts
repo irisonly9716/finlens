@@ -61,7 +61,12 @@ describe("F2-5 restatements", () => {
     expect(fy2023?.fact.val).toBe(383285000000);
     expect(fy2023?.fact.accn).toBe("0000320193-25-000079");
     expect(fy2023?.history).toHaveLength(2);
-    expect(values.filter((v) => v.period.fp === "FY").map((v) => v.period.key).sort()).toEqual([
+    expect(
+      values
+        .filter((v) => v.period.fp === "FY")
+        .map((v) => v.period.key)
+        .sort(),
+    ).toEqual([
       "FY2017",
       "FY2018",
       "FY2019",

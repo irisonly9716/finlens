@@ -12,9 +12,7 @@ export default defineConfig({
     // Next.js handles `import "server-only"` in its compiler; Vitest does not, so
     // point it at an empty module (the npm package is intentionally not installed).
     alias: {
-      "server-only": fileURLToPath(
-        new URL("./src/test/server-only-stub.ts", import.meta.url),
-      ),
+      "server-only": fileURLToPath(new URL("./src/test/server-only-stub.ts", import.meta.url)),
     },
   },
   test: {

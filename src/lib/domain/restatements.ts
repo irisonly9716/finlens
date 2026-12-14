@@ -27,10 +27,7 @@ export interface PeriodValue {
 }
 
 /** Collapse facts to one PeriodValue per concept and fiscal period (latest filing wins). */
-export function latestByPeriod(
-  facts: readonly XbrlFact[],
-  calendar: FiscalCalendar,
-): PeriodValue[] {
+export function latestByPeriod(facts: readonly XbrlFact[], calendar: FiscalCalendar): PeriodValue[] {
   const groups = new Map<string, { concept: string; period: FiscalPeriod; facts: XbrlFact[] }>();
   for (const fact of facts) {
     if (!STATEMENT_FORMS.includes(fact.form)) continue;

@@ -16,7 +16,9 @@ function safeDecode(segment: string): string {
  * it appears in the URL and returns the decoded ticker.
  */
 export function normalizeTickerSegment(segment: string): string {
-  return safeDecode(segment).toUpperCase().replace(/[./\s]/g, "-");
+  return safeDecode(segment)
+    .toUpperCase()
+    .replace(/[./\s]/g, "-");
 }
 
 /**

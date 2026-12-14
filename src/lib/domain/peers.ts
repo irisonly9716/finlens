@@ -19,9 +19,7 @@ export interface PeerGroup {
   count: number;
 }
 
-export type PeerSelection =
-  | { group: PeerGroup; reason?: never }
-  | { group: null; reason: "no_sic" };
+export type PeerSelection = { group: PeerGroup; reason?: never } | { group: null; reason: "no_sic" };
 
 /** One data row of an SEC XBRL frames response; only cik and val are used. */
 export interface FrameRow {
@@ -46,9 +44,7 @@ export interface PeerValue {
 }
 
 /** A company's own metric value, e.g. a MetricResult from computeMetrics. */
-export type CompanyValue =
-  | { value: number; reason?: never }
-  | { value: null; reason: MetricReason };
+export type CompanyValue = { value: number; reason?: never } | { value: null; reason: MetricReason };
 
 export type PercentileReason = "no_peer_values" | MetricReason;
 
@@ -131,10 +127,7 @@ export function peerMarginValues(
 }
 
 /** F4-2: the company's percentile among itself and its peers' values. */
-export function percentileRank(
-  company: CompanyValue,
-  peerValues: readonly number[],
-): PercentileResult {
+export function percentileRank(company: CompanyValue, peerValues: readonly number[]): PercentileResult {
   if (company.value === null) return { percentile: null, reason: company.reason };
   if (peerValues.length === 0) return { percentile: null, reason: "no_peer_values" };
 

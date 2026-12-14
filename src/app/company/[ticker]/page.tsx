@@ -26,22 +26,22 @@ export const instant = false;
  * spelling (/company/BRKB → /company/BRK-B); an unknown ticker's empty state is noindex.
  * lookupCompany is cached, so this adds no SEC request to the page's own.
  */
-export async function generateMetadata({
-  params,
-}: PageProps<"/company/[ticker]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/company/[ticker]">): Promise<Metadata> {
   const lookup = await lookupCompany((await params).ticker);
   if (lookup.kind === "found") {
-    return { title: companyTitle(lookup.company), alternates: { canonical: companyHref(lookup.company) } };
+    return {
+      title: companyTitle(lookup.company),
+      alternates: { canonical: companyHref(lookup.company) },
+    };
   }
-  if (lookup.kind === "not_found") return { title: "Unknown ticker · FinLens", robots: { index: false } };
+  if (lookup.kind === "not_found")
+    return { title: "Unknown ticker · FinLens", robots: { index: false } };
   return {};
 }
 
 function Shell({ children }: { children: ReactNode }): JSX.Element {
   return (
-    <main className="mx-auto flex w-full min-w-0 max-w-5xl flex-1 flex-col px-4 py-12">
-      {children}
-    </main>
+    <main className="mx-auto flex w-full min-w-0 max-w-5xl flex-1 flex-col px-4 py-12">{children}</main>
   );
 }
 
@@ -66,9 +66,10 @@ async function KeyMetrics({ cik, ticker }: { cik: string; ticker: string }): Pro
       <MetricsTable id="fiscal-years" title="Fiscal years" periods={metrics.years} ticker={ticker} />
       <MetricsTable id="quarters" title="Quarters" periods={metrics.quarters} ticker={ticker} />
       <p className="mt-6 text-sm text-zinc-600 dark:text-zinc-400">
-        Periods are the company&apos;s fiscal years and quarters. When a fourth quarter is not
-        reported, it is derived as {Q4_FORMULA} and marked &ldquo;derived&rdquo;. Select a number to see
-        the filing it came from or its formula. Source: SEC EDGAR XBRL financial data; the latest filing wins when a period is restated.
+        Periods are the company&apos;s fiscal years and quarters. When a fourth quarter is not reported,
+        it is derived as {Q4_FORMULA} and marked &ldquo;derived&rdquo;. Select a number to see the filing
+        it came from or its formula. Source: SEC EDGAR XBRL financial data; the latest filing wins when a
+        period is restated.
       </p>
     </>
   );
@@ -98,7 +99,8 @@ export default async function CompanyPage({
   return (
     <Shell>
       <h1 className="text-2xl font-semibold">
-        {company.name} <span className="font-mono text-zinc-600 dark:text-zinc-400">({company.ticker})</span>
+        {company.name}{" "}
+        <span className="font-mono text-zinc-600 dark:text-zinc-400">({company.ticker})</span>
       </h1>
       <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">CIK {company.cik}</p>
       <WatchlistControl cik={company.cik} ticker={company.ticker} href={companyHref(company)} />

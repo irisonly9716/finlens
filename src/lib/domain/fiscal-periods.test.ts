@@ -2,12 +2,7 @@ import { describe, expect, it } from "vitest";
 import apple from "./__fixtures__/aapl-companyfacts.json";
 import jpm from "./__fixtures__/jpm-companyfacts.json";
 import { allFacts, factsOf } from "./__fixtures__/load-facts";
-import {
-  buildFiscalCalendar,
-  fiscalPeriodOf,
-  periodKey,
-  type FiscalCalendar,
-} from "./fiscal-periods";
+import { buildFiscalCalendar, fiscalPeriodOf, periodKey, type FiscalCalendar } from "./fiscal-periods";
 import type { XbrlFact } from "./xbrl-facts";
 
 // Real data: Apple's fiscal year ends on the last Saturday of September (52/53-week
@@ -26,7 +21,10 @@ function pick(facts: readonly XbrlFact[], start: string | null, end: string, acc
   return found;
 }
 
-function keyOf(fact: Pick<XbrlFact, "start" | "end">, calendar: FiscalCalendar = appleCalendar): string | null {
+function keyOf(
+  fact: Pick<XbrlFact, "start" | "end">,
+  calendar: FiscalCalendar = appleCalendar,
+): string | null {
   return fiscalPeriodOf(fact, calendar).period?.key ?? null;
 }
 

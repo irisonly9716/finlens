@@ -54,18 +54,18 @@ describe("SEC adapter", () => {
   });
 
   it.each([403, 429])("HTTP %i → SecFetchError flagged as rate limited", async (status) => {
-    const error = await secFetchJson(SEC_TICKER_FILE_URL, async () =>
-      jsonResponse({}, status),
-    ).catch((e: unknown) => e);
+    const error = await secFetchJson(SEC_TICKER_FILE_URL, async () => jsonResponse({}, status)).catch(
+      (e: unknown) => e,
+    );
     expect(error).toBeInstanceOf(SecFetchError);
     expect((error as SecFetchError).status).toBe(status);
     expect((error as SecFetchError).isRateLimited).toBe(true);
   });
 
   it("HTTP 500 → SecFetchError, not rate limited", async () => {
-    const error = await secFetchJson(SEC_TICKER_FILE_URL, async () =>
-      jsonResponse({}, 500),
-    ).catch((e: unknown) => e);
+    const error = await secFetchJson(SEC_TICKER_FILE_URL, async () => jsonResponse({}, 500)).catch(
+      (e: unknown) => e,
+    );
     expect(error).toBeInstanceOf(SecFetchError);
     expect((error as SecFetchError).isRateLimited).toBe(false);
   });

@@ -9,10 +9,7 @@ import type { BriefEvent, Verified, VerifiedBrief } from "./source-ids";
 export type SourceNumbers = ReadonlyMap<string, readonly number[]>;
 
 /** Marks events whose summary numbers don't match their cited sources unverified. */
-export function checkSummaryNumbers(
-  brief: VerifiedBrief,
-  sourceNumbers: SourceNumbers,
-): VerifiedBrief {
+export function checkSummaryNumbers(brief: VerifiedBrief, sourceNumbers: SourceNumbers): VerifiedBrief {
   return {
     events: brief.events.map((event) => checkEvent(event, sourceNumbers)),
     watch_items: brief.watch_items,
@@ -60,10 +57,7 @@ const UNIT = String.raw`%|percentage points?\b|pp\b|thousand\b|million\b|billion
 /** Lookahead: no unit follows, so the digits before it can be a day or an item code, not a figure. */
 const NO_UNIT_AFTER = String.raw`(?!\s?(?:${UNIT}))`;
 
-const NUMBER = new RegExp(
-  String.raw`(\$)?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?:\s?(${UNIT}))?`,
-  "gi",
-);
+const NUMBER = new RegExp(String.raw`(\$)?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?:\s?(${UNIT}))?`, "gi");
 
 const MONTH_DAY = new RegExp(
   String.raw`\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+\d{1,2}(?!\d|\.\d)${NO_UNIT_AFTER}`,

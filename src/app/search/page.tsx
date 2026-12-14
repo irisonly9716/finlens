@@ -27,9 +27,7 @@ function Shell({ children }: { children: ReactNode }): JSX.Element {
   );
 }
 
-export default async function SearchPage({
-  searchParams,
-}: PageProps<"/search">): Promise<JSX.Element> {
+export default async function SearchPage({ searchParams }: PageProps<"/search">): Promise<JSX.Element> {
   const query = parseSearchQuery(await searchParams);
 
   let index: CompanyEntry[];

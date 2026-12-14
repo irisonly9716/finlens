@@ -15,9 +15,7 @@ const searchParamsSchema = z.object({
  * Reads the `q` search param from `/search?q=...`. Repeated params use the first
  * value; anything unexpected becomes an empty query rather than an error.
  */
-export function parseSearchQuery(
-  searchParams: Record<string, string | string[] | undefined>,
-): string {
+export function parseSearchQuery(searchParams: Record<string, string | string[] | undefined>): string {
   const parsed = searchParamsSchema.safeParse(searchParams);
   return parsed.success ? parsed.data.q : "";
 }

@@ -110,7 +110,9 @@ describe("GDELT adapter", () => {
     });
     expect(parseArtlist(body)).toEqual({
       ok: true,
-      articles: [{ url: "https://a.example/2", title: "Apple", domain: "", seendate: "20261212T000000Z" }],
+      articles: [
+        { url: "https://a.example/2", title: "Apple", domain: "", seendate: "20261212T000000Z" },
+      ],
     });
   });
 });
