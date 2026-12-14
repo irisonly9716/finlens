@@ -5,7 +5,7 @@ CS 6983 Project 3 · Arianna Ge (solo: P3 is a pair project, and the professor a
 doing it alone, so one person did every role in the process docs)
 
 - **Live:** <https://finlens-mauve.vercel.app>
-- **Demo video:** _link coming_
+- **Demo video:** <https://youtu.be/v3wQIFQ-lxk>
 - **Spec:** [docs/PRD.md](docs/PRD.md) (feature ids F1–F7, acceptance-criteria ids such as `F2-2`)
 
 ## What FinLens does
