@@ -1,7 +1,8 @@
 # FinLens
 
 Source-traceable financial numbers for US public companies.
-CS 6983 Project 3 · Arianna Ge (solo)
+CS 6983 Project 3 · Arianna Ge (solo: P3 is a pair project, and the professor approved
+doing it alone, so one person did every role in the process docs)
 
 - **Live:** <https://finlens-mauve.vercel.app>
 - **Demo video:** _link coming_
@@ -47,6 +48,20 @@ Tailwind CSS 4 · Zod 4 · Supabase (Postgres, Auth, row-level security) · Verc
 GitHub Actions.
 
 ## Architecture
+
+```mermaid
+graph LR
+  U["Browser (works without JavaScript)"] --> PX["src/proxy.ts: ticker case 307"]
+  PX --> APP["Next.js App Router: pages, Server Actions, /go"]
+  APP --> DOM["src/lib/domain: pure TypeScript"]
+  APP --> SRC["src/lib/sources: adapters"]
+  SRC --> SEC["SEC EDGAR: tickers, companyfacts, submissions"]
+  SRC --> DB[("Supabase: Auth + Postgres with RLS")]
+  CRON["Vercel Cron, daily 09:00 UTC"] --> JOB["/api/cron/news"]
+  JOB --> GDELT["GDELT DOC 2.0 API"]
+  JOB --> DB
+  CI["GitHub Actions: lint, typecheck, test, build, e2e, security"] --> VC["Vercel: preview per PR, production on main"]
+```
 
 - **`src/lib/domain/`:** pure TypeScript with no I/O and no clock: XBRL concept
   resolution, fiscal periods, derived Q4, restatements, consistency checks, 8-K
@@ -97,6 +112,17 @@ plan works).
    ```bash
    npm run dev
    ```
+
+5. Turn on the pre-commit secrets check, once per clone:
+
+   ```bash
+   git config core.hooksPath .githooks
+   ```
+
+   [`.githooks/pre-commit`](.githooks/pre-commit) runs
+   [gitleaks](https://github.com/gitleaks/gitleaks) on the staged changes when
+   `gitleaks` is on your `PATH`. Without it, the commit goes through with a notice, and
+   the gitleaks job in CI still checks every PR.
 
 ## Commands
 
@@ -166,6 +192,23 @@ I built FinLens with Claude Code. The setup is in the repo:
   naming any `.env*` file except `.env.example`. Permission rules in
   [`.claude/settings.json`](.claude/settings.json) allow the routine loop (tests, lint,
   typecheck, commits) and ask before `git push` and `npm install`.
+- **Writer/reviewer loop with C.L.E.A.R.:** after a session opens a PR, the
+  [`/clear-review` skill](.claude/skills/clear-review/) hands it to the read-only
+  [`clear-reviewer` agent](.claude/agents/clear-reviewer.md). The agent reviews it for
+  Context, Logic, Evidence, Architecture and Risk (OWASP Top 10 and AI pitfalls such as
+  happy-path-only logic or invented APIs) and the skill posts one PR comment. The
+  writer fixes the findings and replies on the PR; I review before merging. The
+  agent's Bash is limited to `git`/`gh` read commands by
+  [a hook](.claude/hooks/readonly-bash.mjs).
+- **[quality-gate Stop hook](.claude/hooks/quality-gate.mjs):** before Claude ends a
+  turn with uncommitted code changes, it runs `npm run lint` and the related Vitest
+  tests. If one fails, Claude gets one more turn to fix it (without editing tests). CI
+  checks the committed code.
+- **[pre-commit hook](.githooks/pre-commit):** gitleaks on the staged changes
+  (Local setup, step 5).
+- **[PR template](.github/pull_request_template.md):** the AI Disclosure block
+  (% AI-generated, AI tool, human review, security check), a C.L.E.A.R. checklist and
+  the Definition of Done.
 - **[Playwright MCP](docs/mcp-setup.md):** Claude drove the local Chrome against the
   dev server to check pages before writing E2E tests. That is how the no-JavaScript
   search bug was found ([PR #6](https://github.com/irisonly9716/finlens/pull/6)).
@@ -173,6 +216,21 @@ I built FinLens with Claude Code. The setup is in the repo:
   branch and PR. In Sprint 2, several sessions ran at the same time in separate git
   worktrees. I made the product decisions (scope cuts, spec changes, test
   corrections) and merged every PR myself.
+
+### Security gates
+
+AI review is one layer on top of deterministic checks, not a replacement for them.
+
+- **Secrets:** gitleaks before each commit (pre-commit hook), gitleaks over the full
+  history in CI, and GitHub secret scanning with push protection.
+- **Dependencies:** `npm audit --audit-level=high` in CI; every new package needs my OK.
+- **Static analysis (SAST):** CodeQL for JavaScript and TypeScript in CI.
+- **AI security review:** the Risk part of the `clear-reviewer` agent; an AI review
+  job in CI is added separately
+  ([#49](https://github.com/irisonly9716/finlens/issues/49)).
+- **Definition of Done:** security criteria in the PR template and CLAUDE.md (Zod on
+  every input, RLS on user-owned tables, no secrets, CI green, human review).
+- **Rules:** CLAUDE.md lists the OWASP Top 10:2025 with one FinLens rule each.
 
 ## Known limitations and backlog
 
@@ -186,8 +244,13 @@ I built FinLens with Claude Code. The setup is in the repo:
 - The company page has no peer ranking yet (F4, above).
 - SEC responses are cached in memory per server instance (`"use cache"`), so a cold
   instance fetches from SEC again. The daily SEC refresh job in the PRD is not built.
-- Headlines are refreshed once a day (the Vercel Hobby plan allows one cron run a
-  day), and GDELT sometimes answers "too busy" (HTTP 429), so a company can have no
-  new headlines on some days.
+- **News headlines are often empty.** The job runs once a day (the Vercel Hobby plan
+  allows one cron run a day). GDELT's free API is busy: on 2026-12-13, 3 of 4 test
+  requests from a home connection, at least 6 s apart, got HTTP 429, and requests from
+  Vercel got 429s and dropped connections. The job retries a throttled request once
+  after 30 s ([PR #45](https://github.com/irisonly9716/finlens/pull/45)). GDELT also
+  matches the name anywhere in an article, and FinLens shows only headlines whose
+  title names the company, so few results are left. A news source with a ticker
+  filter and redistribution rights would fix this (PRD §7.1 lists the options checked).
 - Companies that don't file XBRL statements with the SEC are not covered (PRD §8).
 - The Mom Test interviews and the usability test in the PRD were not done.

@@ -19,7 +19,8 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["src/**/*.test.{ts,tsx}"],
+    // Plus the tests of the Claude Code hooks' pure rules (#48).
+    include: ["src/**/*.test.{ts,tsx}", ".claude/hooks/**/*.test.mjs"],
     // Used by `npm run test:coverage` (CLAUDE.md: ≥ 80% line coverage for the domain).
     coverage: {
       provider: "v8",
