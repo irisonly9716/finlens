@@ -8,6 +8,7 @@ import { WatchlistControl } from "@/components/WatchlistControl";
 import { buildCompanyMetrics, type CompanyMetrics } from "@/lib/domain/company-metrics";
 import { Q4_FORMULA } from "@/lib/domain/derived-q4";
 import { getCompanyFacts } from "@/lib/sources/company-facts";
+import { companyTitle } from "../page-title";
 import { lookupCompany } from "../resolve-company";
 
 // PRD §6: the company page must work without JavaScript. Like /search (0e2afac), the
@@ -20,14 +21,17 @@ import { lookupCompany } from "../resolve-company";
 export const instant = false;
 
 /**
- * Canonical link to the SEC spelling (/company/BRKB → /company/BRK-B); an unknown
- * ticker's empty state is noindex.
+ * Title "Apple Inc. (AAPL) · FinLens" (WCAG 2.4.2, #32) and a canonical link to the SEC
+ * spelling (/company/BRKB → /company/BRK-B); an unknown ticker's empty state is noindex.
+ * lookupCompany is cached, so this adds no SEC request to the page's own.
  */
 export async function generateMetadata({
   params,
 }: PageProps<"/company/[ticker]">): Promise<Metadata> {
   const lookup = await lookupCompany((await params).ticker);
-  if (lookup.kind === "found") return { alternates: { canonical: companyHref(lookup.company) } };
+  if (lookup.kind === "found") {
+    return { title: companyTitle(lookup.company), alternates: { canonical: companyHref(lookup.company) } };
+  }
   if (lookup.kind === "not_found") return { title: "Unknown ticker · FinLens", robots: { index: false } };
   return {};
 }
