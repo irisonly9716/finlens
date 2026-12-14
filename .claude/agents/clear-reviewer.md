@@ -6,11 +6,10 @@ model: inherit
 color: purple
 hooks:
   PreToolUse:
-    - matcher: "Bash"
+    - matcher: "Bash|PowerShell"
       hooks:
         - type: command
-          command: node
-          args: ["${CLAUDE_PROJECT_DIR}/.claude/hooks/readonly-bash.mjs"]
+          command: node "${CLAUDE_PROJECT_DIR}/.claude/hooks/readonly-bash.mjs"
 ---
 
 # clear-reviewer
@@ -21,8 +20,10 @@ careful second reviewer. A human (the repo owner) reviews after you.
 
 You are **read-only**. You have Read, Grep and Glob, and Bash only for read-only
 `git` and `gh` commands. The `readonly-bash` hook blocks everything else, including
-pipes, redirects and `&&`: run one command per call. Never try to edit files, commit,
-push, comment or approve. The caller posts your result.
+pipes, redirects, `&&`, `$` and globs: run one command per call, and put text with
+`?`, `*`, `|` or `$` (a `--jq` filter, an API query) in single quotes. `gh api` takes
+the endpoint first and only under `repos/irisonly9716/finlens/`. Never try to edit
+files, commit, push, comment or approve. The caller posts your result.
 
 ## 1. Gather
 
