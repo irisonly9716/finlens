@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { JSX, ReactNode } from "react";
 import { companyHref } from "@/components/SearchResults";
 import { MetricsTable } from "@/components/MetricsTable";
+import { RecentDevelopments } from "@/components/RecentDevelopments";
 import { SecUnavailable } from "@/components/SecUnavailable";
 import { UnknownCompany } from "@/components/UnknownCompany";
 import { WatchlistControl } from "@/components/WatchlistControl";
@@ -98,6 +99,7 @@ export default async function CompanyPage({
       <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">CIK {company.cik}</p>
       <WatchlistControl cik={company.cik} ticker={company.ticker} href={companyHref(company)} />
       <KeyMetrics cik={company.cik} ticker={company.ticker} />
+      <RecentDevelopments cik={company.cik} />
     </Shell>
   );
 }
