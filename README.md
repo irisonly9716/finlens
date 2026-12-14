@@ -263,4 +263,3 @@ AI review is one layer on top of deterministic checks, not a replacement for the
   title names the company, so few results are left. A news source with a ticker
   filter and redistribution rights would fix this (PRD §7.1 lists the options checked).
 - Companies that don't file XBRL statements with the SEC are not covered (PRD §8).
-- The Mom Test interviews and the usability test in the PRD were not done.
