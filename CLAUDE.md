@@ -111,6 +111,42 @@ npm run test:e2e:prod   # Playwright E2E against next build && next start on :31
 - Write price predictions or buy/sell language.
 - Change the database schema or this CLAUDE.md without asking me first.
 
+## Security (OWASP Top 10:2025)
+
+One FinLens rule per risk; the `clear-reviewer` agent checks them.
+
+- **A01 Broken Access Control:** RLS on every user-owned table, plus a user check on
+  the server in every Server Action and route handler; never trust a user id from the
+  client. Server fetches go only to fixed SEC and GDELT hosts (no SSRF).
+- **A02 Security Misconfiguration:** only public values in `NEXT_PUBLIC_*`; no stack
+  traces or debug output in responses.
+- **A03 Software Supply Chain Failures:** no new dependency without my OK; CI runs
+  `npm audit --audit-level=high`.
+- **A04 Cryptographic Failures:** secrets live in server-only env vars (modules with
+  `import "server-only"`), never in code, logs, fixtures or the client bundle.
+- **A05 Injection:** Supabase query builder, no SQL from strings; no
+  `dangerouslySetInnerHTML`; encode values that go into URLs.
+- **A06 Insecure Design:** PRD limits are enforced on the server (watchlist ≤ 20, SEC
+  ≤ 10 req/s, GDELT only from the cron).
+- **A07 Authentication Failures:** Supabase Auth only; the cron route checks
+  `CRON_SECRET`.
+- **A08 Software or Data Integrity Failures:** Zod-validate SEC, GDELT and Supabase
+  data before use; schema changes only through migration files.
+- **A09 Security Logging and Alerting Failures:** log failures with context, never
+  secrets, tokens or emails.
+- **A10 Mishandling of Exceptional Conditions:** fail closed on auth errors; bad
+  external data becomes `null` with a reason, not a crash or a wrong number.
+- The AI summary (#37) also follows the
+  [OWASP Top 10 for LLM Applications 2026](https://genai.owasp.org/top-10-for-llm-applications-2026/).
+
+## Definition of Done
+
+A PR is done when CI is green (including the `security` job), there are no secrets in
+code or logs, new route inputs and external responses are validated with Zod, new
+user-owned tables have RLS and server-side checks, `npm audit` has no high findings,
+new dependencies are approved, the C.L.E.A.R. review is done (`/clear-review`), and I
+reviewed it before merge. The checklist is in `.github/pull_request_template.md`.
+
 ## Extensions
 
 - **`/tdd-ac <AC id>` skill** (`.claude/skills/tdd-ac/`): red → green → refactor for
@@ -123,6 +159,17 @@ npm run test:e2e:prod   # Playwright E2E against next build && next start on :31
   Edit|Write|Bash|PowerShell): blocks editing, writing or naming any `.env*` file
   except `.env.example` (exit 2 with a reason). The Read tool is not hooked; the
   `deny` rules in `.claude/settings.json` still cover it.
+- **`clear-reviewer` agent** (`.claude/agents/clear-reviewer.md`): read-only
+  C.L.E.A.R. review of one PR; its Bash is limited to `git`/`gh` read commands by the
+  `readonly-bash.mjs` hook in its frontmatter.
+- **`/clear-review <PR#> [--dry-run]` skill** (`.claude/skills/clear-review/`): runs
+  that agent and posts one review comment on the PR.
+- **quality-gate hook** (`.claude/hooks/quality-gate.mjs`, Stop): when code files
+  changed, runs `npm run lint` and `npx vitest run --changed`; a failure keeps Claude
+  working (exit 2). Lets the stop through when `stop_hook_active` is true.
+- **pre-commit hook** (`.githooks/pre-commit`; enable with
+  `git config core.hooksPath .githooks`): gitleaks on the staged changes, skipped with
+  a notice when gitleaks isn't installed.
 
 ## Context management
 
