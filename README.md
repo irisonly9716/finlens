@@ -136,6 +136,8 @@ plan works).
 | `npm run test:coverage` | Tests with line coverage of `src/lib/domain/`; fails under 80% |
 | `npm run typecheck` | `next typegen && tsc --noEmit` |
 | `npm run lint` | ESLint 9 |
+| `npm run format` | Prettier: format the code (`.prettierrc.json`; Markdown and the SEC JSON fixtures are skipped) |
+| `npm run format:check` | Prettier: check only, as CI does |
 | `npm run test:e2e` | Playwright E2E against `next dev` on port 3000 (reuses a running dev server) |
 | `npm run test:e2e:prod` | Playwright E2E against `next build && next start` on port 3100 |
 
@@ -147,11 +149,12 @@ plan works).
 - **E2E tests** (`e2e/`): Playwright with the local Chrome and 1 worker, because the
   tests call SEC. They cover search, the company page, the source pages, recent
   developments, sign-in, the watchlist and its privacy, page titles, and status codes
-  without JavaScript.
+  without JavaScript. The watchlist specs sign in as two shared test users, so don't run
+  them locally while the CI `e2e` job runs: the runs would delete each other's rows.
 - **Coverage:** `src/lib/domain/` has 100% line coverage (the CI gate is 80%). Across
   all of `src`, line coverage is 75.12% (measured Dec 13, 2026, with
   `npx vitest run --coverage --coverage.include="src/**/*.{ts,tsx}"`, test files and
-  fixtures excluded).
+  fixtures excluded; that run then fails the 80% gate, which is meant for the domain only).
 - **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every PR and
   on every push to `main`, on Node 26. The checks are required on `main`.
 
@@ -161,7 +164,7 @@ plan works).
   | `typecheck` | `npm run typecheck` (after `lint`) |
   | `test` | `npm run test:coverage`, uploads the coverage report (after `typecheck`) |
   | `build` | `npm run build` (after `test`) |
-  | `e2e` | `npm run test:e2e:prod`: the full E2E suite against a production build, with the SEC `User-Agent`, the Supabase settings and two test users from GitHub secrets and variables; uploads the Playwright report when it fails (after `build`). Only one `e2e` job runs at a time across all PRs, because they share the test users; a third waiting run cancels the one already waiting |
+  | `e2e` | `npm run test:e2e:prod`: the full E2E suite against a production build, with the SEC `User-Agent`, the Supabase settings and two test users from GitHub secrets and variables; uploads the Playwright report when it fails (after `build`). Only one `e2e` job runs at a time across all PRs and pushes to `main`, because they share the test users. GitHub keeps one waiting job: a third run cancels the one already waiting, and that cancelled required check needs a re-run |
   | `security` | `npm audit --audit-level=high`, CodeQL for JavaScript and TypeScript, and gitleaks over the full history (runs in parallel) |
   | `claude-review` | Advisory AI review in its own workflow ([`.github/workflows/claude-review.yml`](.github/workflows/claude-review.yml)), not a required check. On each non-draft PR from this repository, Claude Code reads the diff, CLAUDE.md, the PRD and the linked issue with read-only tools and writes a C.L.E.A.R. review (Context, Logic, Evidence, Architecture, Risk). A second job without AI posts it as one PR comment and updates that comment on every push |
 
