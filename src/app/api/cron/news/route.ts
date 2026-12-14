@@ -98,6 +98,23 @@ export async function GET(request: NextRequest): Promise<Response> {
     watchlist: watched.ok ? "ok" : "unavailable",
     outcomes,
   };
+  // One line per run in the runtime logs: a run from the dashboard shows no response
+  // body, and a run without errors would otherwise log nothing. Counts and reasons
+  // only; no CIKs, so the log doesn't show which companies are on watchlists.
+  const reasons: Record<string, number> = {};
+  for (const o of outcomes) {
+    if (o.status !== "stored") reasons[o.reason] = (reasons[o.reason] ?? 0) + 1;
+  }
+  console.info("News cron summary", {
+    companies: summary.companies,
+    stored,
+    failed,
+    skipped: summary.skipped,
+    headlines: summary.headlines,
+    deleted: summary.deleted,
+    watchlist: summary.watchlist,
+    reasons,
+  });
   // Every attempted company failed: report it as an error in Vercel's cron log.
   return json(summary, failed > 0 && stored === 0 ? 502 : 200);
 }
