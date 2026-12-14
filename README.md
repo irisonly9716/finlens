@@ -1,40 +1,186 @@
 # FinLens
 
-**Live:** <https://finlens-mauve.vercel.app>
+Source-traceable financial numbers for US public companies.
+CS 6983 Project 3 · Arianna Ge (solo)
 
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+- **Live:** <https://finlens-mauve.vercel.app>
+- **Demo video:** _link coming_
+- **Spec:** [docs/PRD.md](docs/PRD.md) (feature ids F1–F7, acceptance-criteria ids such as `F2-2`)
 
-## Getting Started
+## What FinLens does
 
-First, run the development server:
+FinLens shows a US public company's key financial numbers on one page, taken from its
+SEC EDGAR XBRL filings. Every number opens a page that shows the filing, fiscal period
+and us-gaap line item it came from, with a link to the filing on sec.gov; derived
+numbers show their formula and the source of each input. The same page lists the
+company's recent material events from its 8-K filings, sorted into categories. FinLens
+explains companies. It never predicts prices or gives investment advice.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+### Features in v1
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| PRD id | Feature | What works | Issues / PRs |
+| --- | --- | --- | --- |
+| F1 | Find a company | Search by ticker (any case) or name prefix (up to 10 matches); an unknown ticker gets suggestions. Works without JavaScript. | [#11](https://github.com/irisonly9716/finlens/issues/11), [#4](https://github.com/irisonly9716/finlens/issues/4), [#33](https://github.com/irisonly9716/finlens/issues/33) |
+| F2 | Company page | 12 canonical metrics for the last 5 fiscal years and 4 quarters, with fiscal labels (`FY2025`, `Q2 FY2025`), derived Q4, restatements (latest filing wins), consistency flags, and "—" with a reason instead of `0` for missing data. | [#12](https://github.com/irisonly9716/finlens/issues/12), [#14](https://github.com/irisonly9716/finlens/issues/14) |
+| F3 | Source drill-down | A server-rendered page for every number: form, fiscal period, filing date, concept, accession number and the sec.gov filing link, or the formula and each input's source. | [#15](https://github.com/irisonly9716/finlens/issues/15) |
+| F5 | Recent developments | The company's 8-K and 8-K/A filings from the last 90 days with their F5-6 categories and severity and a sec.gov link, then up to 10 news headlines from the last 30 days via the [GDELT Project](https://www.gdeltproject.org/), plus the disclaimer. A Vercel Cron job fetches the headlines once a day; page views never call GDELT. | [#17](https://github.com/irisonly9716/finlens/issues/17), [#18](https://github.com/irisonly9716/finlens/issues/18) |
+| F6 | Sign-in and watchlist | Email and password sign-in (Supabase Auth); a private watchlist of up to 20 companies (row-level security); change flags since "Mark as seen": new 10-K, 10-Q or 8-K filings, and margins that moved more than 3 percentage points. | [#16](https://github.com/irisonly9716/finlens/issues/16) |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Not in v1:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **F4 Compare with peers:** only the domain functions are in (peer selection, peer
+  margins and percentile rank, [PR #40](https://github.com/irisonly9716/finlens/pull/40)).
+  The SIC index, the SEC frames adapter and the UI are backlog
+  [#20](https://github.com/irisonly9716/finlens/issues/20).
+- **AI summary of recent developments:** backlog
+  [#37](https://github.com/irisonly9716/finlens/issues/37). Its citation checkers
+  (F5-1, F5-2) are already in `src/lib/domain/`.
+- **F7 Fix data quality (admin):** backlog
+  [#23](https://github.com/irisonly9716/finlens/issues/23) and
+  [#24](https://github.com/irisonly9716/finlens/issues/24).
 
-## Learn More
+## Stack
 
-To learn more about Next.js, take a look at the following resources:
+Next.js 16.4 (App Router, Cache Components) · React 19.3 · TypeScript (strict) ·
+Tailwind CSS 4 · Zod 4 · Supabase (Postgres, Auth, row-level security) · Vercel
+(hosting, Cron) · Vitest 5 and Testing Library · Playwright with the local Chrome ·
+GitHub Actions.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Architecture
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **`src/lib/domain/`:** pure TypeScript with no I/O and no clock: XBRL concept
+  resolution, fiscal periods, derived Q4, restatements, consistency checks, 8-K
+  categories, citation checks, watchlist flags and peer percentiles. Missing data is
+  `null` with a reason, never `0`.
+- **`src/lib/sources/`:** thin adapters for SEC EDGAR (descriptive `User-Agent`, at
+  most 10 requests a second, cached with `"use cache"`), GDELT and Supabase. Every
+  external call runs on the server.
+- **Daily news job:** Vercel Cron calls `/api/cron/news` once a day. It fetches GDELT
+  headlines at least 5 seconds apart and stores only the headline, publisher domain,
+  URL and time in Supabase. Pages read that table.
+- **`src/app/`:** pages, Server Actions and route handlers. Search, the company page
+  and the source page render in one response, so they work without JavaScript.
+  Redirects happen before rendering, in `src/proxy.ts` and the `/go` route handler,
+  because Cache Components fixes the status at `200` once the shell is sent
+  ([#33](https://github.com/irisonly9716/finlens/issues/33)).
 
-## Deploy on Vercel
+The full design (data sources, caching, auth, security, CI/CD) is in
+[PRD §7](docs/PRD.md#7-technical-requirements).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Local setup
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+You need Node.js 26 (`"engines": { "node": "26.x" }` in `package.json`; the repo has
+no `.nvmrc`), npm, Google Chrome for the E2E tests, and a Supabase project (the free
+plan works).
+
+1. Install the dependencies:
+
+   ```bash
+   npm ci
+   ```
+
+2. Copy `.env.example` to `.env.local` and fill in your own values. `.env.example`
+   lists the names only, with a comment for each. Never commit `.env.local`.
+   - `SEC_USER_AGENT` (server-only): a descriptive name and a contact email, as SEC's
+     fair-access rules require.
+   - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: from your
+     Supabase project.
+   - Optional: the `E2E_USER_*` names, for the F6 E2E tests. Without them those tests
+     skip.
+   - Optional: `SUPABASE_SECRET_KEY` and `CRON_SECRET` (server-only), only to run the
+     news job locally. Production keeps them in Vercel.
+3. Create a Supabase project. In its SQL editor, run the files in
+   [`supabase/migrations/`](supabase/migrations/) in order (oldest file name first).
+   The auth settings are in [docs/deploy.md](docs/deploy.md#auth-settings-16).
+4. Start the app and open <http://localhost:3000>:
+
+   ```bash
+   npm run dev
+   ```
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Next dev server on <http://localhost:3000> |
+| `npm run build` | Production build |
+| `npm start` | Serve the production build |
+| `npm test` | Unit and component tests (Vitest) |
+| `npm run test:watch` | Vitest in watch mode |
+| `npm run test:coverage` | Tests with line coverage of `src/lib/domain/`; fails under 80% |
+| `npm run typecheck` | `next typegen && tsc --noEmit` |
+| `npm run lint` | ESLint 9 |
+| `npm run test:e2e` | Playwright E2E against `next dev` on port 3000 (reuses a running dev server) |
+| `npm run test:e2e:prod` | Playwright E2E against `next build && next start` on port 3100 |
+
+## Tests and CI
+
+- **Unit tests** (`src/**/*.test.{ts,tsx}`): Vitest. `src/lib/domain/` is written
+  test-first (a red commit before every green commit), with fixtures from real SEC
+  JSON excerpts in `src/lib/domain/__fixtures__/`. Adapters are mocked.
+- **E2E tests** (`e2e/`): Playwright with the local Chrome and 1 worker, because the
+  tests call SEC. They cover search, the company page, the source pages, recent
+  developments, sign-in, the watchlist and its privacy, page titles, and status codes
+  without JavaScript.
+- **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every PR and
+  on every push to `main`, on Node 26. The checks are required on `main`.
+
+  | Job | What it does |
+  | --- | --- |
+  | `lint` | `npm run lint` |
+  | `typecheck` | `npm run typecheck` (after `lint`) |
+  | `test` | `npm run test:coverage`, uploads the coverage report (after `typecheck`) |
+  | `build` | `npm run build` (after `test`) |
+  | `e2e` | `npm run test:e2e:prod`: the full E2E suite against a production build, with the SEC `User-Agent`, the Supabase settings and two test users from GitHub secrets and variables; uploads the Playwright report when it fails (after `build`) |
+  | `security` | `npm audit --audit-level=high`, CodeQL for JavaScript and TypeScript, and gitleaks over the full history (runs in parallel) |
+
+The numbers at the end of each sprint are in the
+[Sprint 1 review](docs/sprints/sprint-1/review.md) and the
+[Sprint 2 review](docs/sprints/sprint-2/review.md).
+
+## Deploy
+
+Vercel deploys `main` to production and builds a preview for every PR. Supabase hosts
+the database and Auth. Environment variables per environment, migrations, caching and
+a smoke check: [docs/deploy.md](docs/deploy.md).
+
+## How AI tools were used
+
+I built FinLens with Claude Code. The setup is in the repo:
+
+- **[CLAUDE.md](CLAUDE.md):** commands, coding conventions, strict TDD for
+  `src/lib/domain/`, and a do/don't list. It imports the PRD, so every session starts
+  from the spec.
+- **[`/tdd-ac` skill](.claude/skills/tdd-ac/):** red → green → refactor for one
+  acceptance criterion, from its GitHub issue to a PR. The
+  [CHANGELOG](.claude/skills/tdd-ac/CHANGELOG.md) says why v2 changed after the first
+  run.
+- **[protect-env hook](.claude/hooks/protect-env.mjs):** blocks editing, writing or
+  naming any `.env*` file except `.env.example`. Permission rules in
+  [`.claude/settings.json`](.claude/settings.json) allow the routine loop (tests, lint,
+  typecheck, commits) and ask before `git push` and `npm install`.
+- **[Playwright MCP](docs/mcp-setup.md):** Claude drove the local Chrome against the
+  dev server to check pages before writing E2E tests. That is how the no-JavaScript
+  search bug was found ([PR #6](https://github.com/irisonly9716/finlens/pull/6)).
+- **One session per issue:** from Dec 6, each issue got its own Claude Code session,
+  branch and PR. In Sprint 2, several sessions ran at the same time in separate git
+  worktrees. I made the product decisions (scope cuts, spec changes, test
+  corrections) and merged every PR myself.
+
+## Known limitations and backlog
+
+- Open backlog: [all open enhancement issues](https://github.com/irisonly9716/finlens/issues?q=is%3Aissue+is%3Aopen+label%3Aenhancement)
+  - [#37](https://github.com/irisonly9716/finlens/issues/37) AI summary of recent developments (OpenAI SDK)
+  - [#25](https://github.com/irisonly9716/finlens/issues/25) Eval of the AI summary on ~20 saved company bundles
+  - [#23](https://github.com/irisonly9716/finlens/issues/23) F7-1 admin page for data-quality flags
+  - [#24](https://github.com/irisonly9716/finlens/issues/24) F7-2 concept overrides
+  - [#20](https://github.com/irisonly9716/finlens/issues/20) F4 peers: the SIC index, frames adapter and UI
+    ([plan](docs/plans/f4-peers.md))
+- The company page has no peer ranking yet (F4, above).
+- SEC responses are cached in memory per server instance (`"use cache"`), so a cold
+  instance fetches from SEC again. The daily SEC refresh job in the PRD is not built.
+- Headlines are refreshed once a day (the Vercel Hobby plan allows one cron run a
+  day), and GDELT sometimes answers "too busy" (HTTP 429), so a company can have no
+  new headlines on some days.
+- Companies that don't file XBRL statements with the SEC are not covered (PRD §8).
+- The Mom Test interviews and the usability test in the PRD were not done.
