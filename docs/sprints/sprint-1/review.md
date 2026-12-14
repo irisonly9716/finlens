@@ -9,6 +9,7 @@
 | Scrum Master  | Arianna Ge                                       |
 | Team          | Solo project                                     |
 | Plan          | [planning.md](planning.md)                       |
+| Standups      | [sprint-1.md](../../standups/sprint-1.md)        |
 
 ## Sprint goal
 
