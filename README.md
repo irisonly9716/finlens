@@ -133,6 +133,13 @@ plan works).
   | `build` | `npm run build` (after `test`) |
   | `e2e` | `npm run test:e2e:prod`: the full E2E suite against a production build, with the SEC `User-Agent`, the Supabase settings and two test users from GitHub secrets and variables; uploads the Playwright report when it fails (after `build`) |
   | `security` | `npm audit --audit-level=high`, CodeQL for JavaScript and TypeScript, and gitleaks over the full history (runs in parallel) |
+  | `claude-review` | Advisory AI review in its own workflow ([`.github/workflows/claude-review.yml`](.github/workflows/claude-review.yml)), not a required check. On each non-draft PR from this repository, Claude Code reads the diff, CLAUDE.md, the PRD and the linked issue with read-only tools and writes a C.L.E.A.R. review (Context, Logic, Evidence, Architecture, Risk). A second job without AI posts it as one PR comment and updates that comment on every push |
+
+  To turn on `claude-review`, add one repository secret (Settings → Secrets and variables
+  → Actions): `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token` (needs a paid Claude
+  plan), or `ANTHROPIC_API_KEY` from the Claude Console. Without either secret the job
+  writes a notice to its summary and passes. No GitHub App is needed: the workflow's own
+  `GITHUB_TOKEN` posts the comment.
 
 The numbers at the end of each sprint are in the
 [Sprint 1 review](docs/sprints/sprint-1/review.md) and the
