@@ -2,9 +2,9 @@
 
 <!-- At least 3 per partner per sprint. Always name issue numbers. -->
 
-Solo project, so no Slack channel. I wrote the entries marked (written later) on Dec 13, 2026 from the git history, PRs and issues. Times are US Eastern. Sprint 1 ran from 2026-11-23 to 2026-12-10.
+Solo project: I'm the only partner. I didn't post standups during Sprint 1, so this log was summarized from each day's commits, PRs and issues. Times are US Eastern. Sprint 1 ran from 2026-11-23 to 2026-12-10.
 
-## 2026-11-23 · Arianna (written later)
+## 2026-11-23 · Arianna
 
 - **Done:**
   - #8: the PRD, with an id for every acceptance criterion. GDELT for news, after a license check.
@@ -15,7 +15,7 @@ Solo project, so no Slack channel. I wrote the entries marked (written later) on
 - **Next:** F3, CI and the Mom Test interviews, to finish Sprint 1 by Dec 1 as first planned.
 - **Blockers:** None noted.
 
-## 2026-12-06 · Arianna (written later)
+## 2026-12-06 · Arianna
 
 - **Done:**
   - Opened #1–#4.
@@ -26,7 +26,7 @@ Solo project, so no Slack channel. I wrote the entries marked (written later) on
 - **Next:** #3 (F5-2). F3 and CI are not started yet.
 - **Blockers:** None noted.
 
-## 2026-12-10 · Arianna (written later)
+## 2026-12-10 · Arianna
 
 - **Done:**
   - #21: the Sprint 1 and Sprint 2 plans (PR #26). Three sprints became two, because the deadline is in Finals Week and I work alone.

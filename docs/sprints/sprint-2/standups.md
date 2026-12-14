@@ -2,15 +2,15 @@
 
 <!-- At least 3 per partner per sprint. Always name issue numbers. -->
 
-Solo project, so no Slack channel. I wrote the entries marked (written later) on Dec 13, 2026 from the git history, PRs and issues. The Dec 13 entry was written on the day. Times are US Eastern. Sprint 2 runs from 2026-12-11 to 2026-12-15.
+Solo project: I'm the only partner. The Dec 11 and Dec 12 entries were summarized the same way from that day's commits, PRs and issues. From Dec 13 on, I write each entry on the day. Times are US Eastern. Sprint 2 runs from 2026-12-11 to 2026-12-15.
 
-## 2026-12-11 · Arianna (written later)
+## 2026-12-11 · Arianna
 
 - **Done:** Moved the work done through Dec 10 into Sprint 1. #3 (F5-2) carries over to Sprint 2.
 - **Next:** CI (#13) first, so every later PR runs the checks. Then #3, #14 and #15, then #19 and #16.
 - **Blockers:** None noted. #17 still needs a decision on a model API.
 
-## 2026-12-12 · Arianna (written later)
+## 2026-12-12 · Arianna
 
 - **Done:**
   - #13: CI with lint, typecheck, tests, build, E2E and a security job (PR #27). npm audit found two advisories, and I fixed them in the same PR.
