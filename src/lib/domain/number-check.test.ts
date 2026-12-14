@@ -94,6 +94,37 @@ describe("checkSummaryNumbers", () => {
     expect(check("The 8-K lists Item 2.02 and Items 5.02, 9.01 and 7.01.")).toEqual(VERIFIED);
   });
 
+  it("F5-2: checks a number with a scale word or unit right after a month name", () => {
+    expect(check("In May 15 million shares were sold.", [15_000_000])).toEqual(VERIFIED);
+    expect(check("In May 15 million shares were sold.")).toEqual(unmatched("15 million"));
+    expect(check("Margin fell in Dec 4 pp and in Jan. 2 percentage points.")).toEqual(
+      unmatched("4 pp", "2 percentage points"),
+    );
+    expect(check("Sales in June 3 billion, Sept. 5K and March 7 T rose.")).toEqual(
+      unmatched("3 billion", "5K", "7 T"),
+    );
+  });
+
+  it("F5-2: still ignores a day after a month name when a word, not a unit, follows", () => {
+    expect(check("On May 15 the company sold 15 million shares.")).toEqual(unmatched("15 million"));
+    expect(check("Filed Dec 4 to Dec 9, then May 15 by mail and Mar 3 the next day.")).toEqual(
+      VERIFIED,
+    );
+  });
+
+  it("F5-2: checks a number with a unit or scale word after an item code list", () => {
+    expect(check("Item 2.02 and 5.5% growth.", [0.055])).toEqual(VERIFIED);
+    expect(check("Item 2.02 and 5.5% growth.")).toEqual(unmatched("5.5%"));
+    expect(check("Items 2.02, 9.01 and 5.55% growth.")).toEqual(unmatched("5.55%"));
+    expect(check("Items 2.02 and 1.25 million shares.")).toEqual(unmatched("1.25 million"));
+    expect(check("Item 2.02 and 5.50 pp of margin.")).toEqual(unmatched("5.50 pp"));
+  });
+
+  it("F5-2: reads only the form N.NN as an item code", () => {
+    expect(check("Items 2.02 and 5.5 were cited.")).toEqual(unmatched("5.5"));
+    expect(check("Item 2.02 and Items 5.02, 9.01 and 7.01 were filed.")).toEqual(VERIFIED);
+  });
+
   it("F5-2: does not read a sentence-ending dot as a decimal point", () => {
     expect(check("Units fell to 7.")).toEqual(unmatched("7"));
   });
