@@ -1,6 +1,6 @@
 # Sprint 2 review
 
-<!-- Written on 2026-12-13 at commit 8bc887f (main after PR #41), before the sprint ends on Dec 15. PR #42 (GDELT news) and this docs PR were still open. -->
+<!-- Written on 2026-12-13 at commit 8bc887f (main after PR #41), before the sprint ends on Dec 15. PR #42 (GDELT news) and this docs PR (#43) were still open. -->
 
 |               |                                                                                                  |
 | ------------- | ------------------------------------------------------------------------------------------------ |
@@ -38,7 +38,7 @@ see below). F4 got only its domain functions.
 | [32](https://github.com/irisonly9716/finlens/issues/32)   | Bug: company and source pages share one title (WCAG 2.4.2)   | [#39](https://github.com/irisonly9716/finlens/pull/39)                                                   | Closed (no milestone)                    | Dec 13 |
 | [20](https://github.com/irisonly9716/finlens/issues/20)   | F4: Rank margins against industry peers                      | [#40](https://github.com/irisonly9716/finlens/pull/40) (domain only, part of #20)                        | Open: the rest is backlog                | —      |
 | [18](https://github.com/irisonly9716/finlens/issues/18)   | F5: Fetch news headlines from GDELT on a schedule            | [#42](https://github.com/irisonly9716/finlens/pull/42)                                                   | PR open at the time of writing           | —      |
-| [22](https://github.com/irisonly9716/finlens/issues/22)   | Write the README, sprint reviews and retros                  | This PR (part of #22)                                                                                    | Open: the demo video link comes later    | —      |
+| [22](https://github.com/irisonly9716/finlens/issues/22)   | Write the README, sprint reviews and retros                  | [#43](https://github.com/irisonly9716/finlens/pull/43) (part of #22)                                     | Open: the demo video link comes later    | —      |
 
 Dates are US Eastern time. 11 PRs were merged on Dec 12 and 13. Board:
 [FinLens project](https://github.com/users/irisonly9716/projects/2).
