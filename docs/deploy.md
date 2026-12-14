@@ -33,7 +33,7 @@ empty.
 | `SEC_USER_AGENT` | ✓ | ✓ | — (`.env.local`) | server-only | Secret | `FinLens/0.1 (CS 6983 project; <contact email>)` | #19 |
 | `NEXT_PUBLIC_SUPABASE_URL` | ✓ | ✓ | — (`.env.local`) | public: inlined into the client bundle at build time | Secret (Vercel's default; Config would also be fine) | Supabase → project → **Connect** | #19 |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | ✓ | ✓ | — (`.env.local`) | public: RLS decides what it can read | Secret (Vercel's default; Config would also be fine) | Supabase → **Settings → API Keys** → Publishable key (`sb_publishable_…`) | #19 |
-| `SUPABASE_SECRET_KEY` | ✓ | — | — | server-only: bypasses RLS; read only by `src/lib/sources/supabase-admin.ts` | Secret | Supabase → **Settings → API Keys** → Secret keys (`sb_secret_…`) | #18 (news cron) |
+| `SUPABASE_SECRET_KEY` | ✓ | — | — | server-only: bypasses RLS; read only by `src/lib/sources/supabase-admin.ts` | Secret | Supabase → **Settings → API Keys** → Secret keys: a dedicated key named `finlens_cron` (`sb_secret_…`) | #18 (news cron) |
 | `CRON_SECRET` | ✓ | — | — | server-only; Vercel Cron sends it as `Authorization: Bearer …` | Secret | a random string of at least 16 characters, e.g. `openssl rand -hex 32` | #18 (news cron) |
 | `ANTHROPIC_API_KEY` | ✓ | ✓ | — | server-only | Secret | Anthropic Console | #17 |
 | `ANTHROPIC_MODEL` | optional | optional | — | server-only | Config | defaults to `claude-opus-5-5` | #17 |
@@ -162,7 +162,7 @@ production, which reads the same database.
 | Migration | What it does | Applied |
 | --- | --- | --- |
 | `20261213120000_watchlists.sql` | `watchlists (user_id, cik, created_at)`, primary key `(user_id, cik)`, RLS with select / insert / delete for the owner; no access for `anon` | 2026-12-13 (#16) |
-| `20261214010000_news_items.sql` | `news_items (cik, url, title, domain, published_at, fetched_at)`, primary key `(cik, url)`, index on `(cik, published_at desc)`; RLS with select for everyone (`anon`, `authenticated`); no write grants: only the news cron writes, with the secret key | not yet (#18) |
+| `20261214010000_news_items.sql` | `news_items (cik, url, title, domain, published_at, fetched_at)`, primary key `(cik, url)`, index on `(cik, published_at desc)`; RLS with select for everyone (`anon`, `authenticated`); no write grants: only the news cron writes, with the secret key | 2026-12-13 (#18) |
 
 ### When the free project is paused
 
