@@ -159,6 +159,13 @@ plan works).
   | `build` | `npm run build` (after `test`) |
   | `e2e` | `npm run test:e2e:prod`: the full E2E suite against a production build, with the SEC `User-Agent`, the Supabase settings and two test users from GitHub secrets and variables; uploads the Playwright report when it fails (after `build`) |
   | `security` | `npm audit --audit-level=high`, CodeQL for JavaScript and TypeScript, and gitleaks over the full history (runs in parallel) |
+  | `claude-review` | Advisory AI review in its own workflow ([`.github/workflows/claude-review.yml`](.github/workflows/claude-review.yml)), not a required check. On each non-draft PR from this repository, Claude Code reads the diff, CLAUDE.md, the PRD and the linked issue with read-only tools and writes a C.L.E.A.R. review (Context, Logic, Evidence, Architecture, Risk). A second job without AI posts it as one PR comment and updates that comment on every push |
+
+  To turn on `claude-review`, add one repository secret (Settings → Secrets and variables
+  → Actions): `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token` (needs a paid Claude
+  plan), or `ANTHROPIC_API_KEY` from the Claude Console. Without either secret the job
+  writes a notice to its summary and passes. No GitHub App is needed: the workflow's own
+  `GITHUB_TOKEN` posts the comment.
 
 The numbers at the end of each sprint are in the
 [Sprint 1 review](docs/sprints/sprint-1/review.md) and the
@@ -193,6 +200,9 @@ I built FinLens with Claude Code. The setup is in the repo:
   writer fixes the findings and replies on the PR; I review before merging. The
   agent's Bash is limited to `git`/`gh` read commands by
   [a hook](.claude/hooks/readonly-bash.mjs).
+- **AI PR review in CI:** the [`claude-review` workflow](.github/workflows/claude-review.yml)
+  runs claude-code-action on every PR and posts one C.L.E.A.R. review comment, updated
+  on each push. It is advisory: the required checks and my review decide merges.
 - **[quality-gate Stop hook](.claude/hooks/quality-gate.mjs):** before Claude ends a
   turn with uncommitted code changes, it runs `npm run lint` and the related Vitest
   tests. If one fails, Claude gets one more turn to fix it (without editing tests). CI
@@ -218,9 +228,9 @@ AI review is one layer on top of deterministic checks, not a replacement for the
   history in CI, and GitHub secret scanning with push protection.
 - **Dependencies:** `npm audit --audit-level=high` in CI; every new package needs my OK.
 - **Static analysis (SAST):** CodeQL for JavaScript and TypeScript in CI.
-- **AI security review:** the Risk part of the `clear-reviewer` agent; an AI review
-  job in CI is added separately
-  ([#49](https://github.com/irisonly9716/finlens/issues/49)).
+- **AI security review:** the Risk part of the `clear-reviewer` agent, and the
+  advisory `claude-review` job in CI, which reviews every PR with read-only tools
+  ([Tests and CI](#tests-and-ci)).
 - **Definition of Done:** security criteria in the PR template and CLAUDE.md (Zod on
   every input, RLS on user-owned tables, no secrets, CI green, human review).
 - **Rules:** CLAUDE.md lists the OWASP Top 10:2025 with one FinLens rule each.
