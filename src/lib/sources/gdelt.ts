@@ -31,6 +31,7 @@ export type GdeltFailure =
   | "rate_limited"
   | `http_${number}`
   | "network_error"
+  | `network_error:${string}`
   | "timeout"
   | "empty_body"
   | "not_json"
@@ -106,7 +107,18 @@ export async function fetchGdeltArticles(
     body = await response.text();
   } catch (error) {
     const timedOut = error instanceof DOMException && error.name === "TimeoutError";
-    return { ok: false, reason: timedOut ? "timeout" : "network_error" };
+    return { ok: false, reason: timedOut ? "timeout" : networkFailure(error) };
   }
   return parseArtlist(body);
+}
+
+/**
+ * "network_error", with the system error code when fetch reports one as its cause
+ * (e.g. "network_error:ECONNRESET" when GDELT drops the connection), so the cron's
+ * summary says how the request failed.
+ */
+function networkFailure(error: unknown): GdeltFailure {
+  const cause: unknown = typeof error === "object" && error !== null ? (error as { cause?: unknown }).cause : undefined;
+  const code: unknown = typeof cause === "object" && cause !== null ? (cause as { code?: unknown }).code : undefined;
+  return typeof code === "string" && /^[A-Z0-9_]{1,40}$/.test(code) ? `network_error:${code}` : "network_error";
 }

@@ -26,6 +26,11 @@ export const maxDuration = 300;
 
 /** GDELT allows about one request per 5 s; keep a margin. */
 const GAP_MS = 5_500;
+/**
+ * After a 429, a dropped connection or a timeout, wait this long and retry that company
+ * once. The first production runs got 429s and dropped connections from GDELT.
+ */
+const RETRY_DELAY_MS = 30_000;
 /** Leave time for the cleanup and the response after the last company. */
 const BUDGET_MS = 270_000;
 /** One company's worst case: the GDELT timeout plus the database write. */
@@ -81,7 +86,7 @@ export async function GET(request: NextRequest): Promise<Response> {
       sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
       clock: () => Date.now(),
     },
-    { gapMs: GAP_MS, budgetMs: BUDGET_MS, perCompanyMs: PER_COMPANY_MS },
+    { gapMs: GAP_MS, budgetMs: BUDGET_MS, perCompanyMs: PER_COMPANY_MS, retryDelayMs: RETRY_DELAY_MS },
   );
   const deleted = await deleteOldHeadlines(admin, new Date());
   if (!deleted.ok) console.error("News cron: cleanup failed", { reason: deleted.reason });
