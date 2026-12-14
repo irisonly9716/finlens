@@ -6,6 +6,7 @@ doing it alone, so one person did every role in the process docs)
 
 - **Live:** <https://finlens-mauve.vercel.app>
 - **Demo video:** <https://youtu.be/Wqa7jbOPKDg>
+- **Slides:** [docs/FinLens-P3-slides.pdf](docs/FinLens-P3-slides.pdf)
 - **Spec:** [docs/PRD.md](docs/PRD.md) (feature ids F1–F7, acceptance-criteria ids such as `F2-2`)
 
 ## What FinLens does
