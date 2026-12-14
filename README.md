@@ -179,8 +179,9 @@ I built FinLens with Claude Code. The setup is in the repo:
   agent's Bash is limited to `git`/`gh` read commands by
   [a hook](.claude/hooks/readonly-bash.mjs).
 - **[quality-gate Stop hook](.claude/hooks/quality-gate.mjs):** before Claude ends a
-  turn with changed code, it runs `npm run lint` and the related Vitest tests. If one
-  fails, Claude has to fix it before it stops.
+  turn with uncommitted code changes, it runs `npm run lint` and the related Vitest
+  tests. If one fails, Claude gets one more turn to fix it (without editing tests). CI
+  checks the committed code.
 - **[pre-commit hook](.githooks/pre-commit):** gitleaks on the staged changes
   (Local setup, step 5).
 - **[PR template](.github/pull_request_template.md):** the AI Disclosure block
@@ -202,8 +203,9 @@ AI review is one layer on top of deterministic checks, not a replacement for the
   history in CI, and GitHub secret scanning with push protection.
 - **Dependencies:** `npm audit --audit-level=high` in CI; every new package needs my OK.
 - **Static analysis (SAST):** CodeQL for JavaScript and TypeScript in CI.
-- **AI security review:** the Risk part of the `clear-reviewer` agent, and the AI
-  review job in CI (see Tests and CI).
+- **AI security review:** the Risk part of the `clear-reviewer` agent; an AI review
+  job in CI is added separately
+  ([#49](https://github.com/irisonly9716/finlens/issues/49)).
 - **Definition of Done:** security criteria in the PR template and CLAUDE.md (Zod on
   every input, RLS on user-owned tables, no secrets, CI green, human review).
 - **Rules:** CLAUDE.md lists the OWASP Top 10:2025 with one FinLens rule each.

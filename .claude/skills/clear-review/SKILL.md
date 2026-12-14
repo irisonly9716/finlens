@@ -5,7 +5,7 @@ argument-hint: "[PR number] [--dry-run]"
 allowed-tools: Bash(gh pr view *) Bash(gh pr diff *) Bash(gh issue view *) Bash(git rev-parse *) Bash(git fetch origin *) PowerShell(gh pr view *) PowerShell(gh pr diff *) PowerShell(gh issue view *) PowerShell(git rev-parse *) PowerShell(git fetch origin *)
 ---
 
-# /clear-review v1: C.L.E.A.R. review of one pull request
+# /clear-review v1.1: C.L.E.A.R. review of one pull request
 
 Arguments: `$ARGUMENTS`
 
@@ -44,10 +44,12 @@ Don't review the PR yourself in this context: the point is a second reader that
 didn't write the code.
 
 **Fallback:** if the `clear-reviewer` type isn't available (a new agent file in a
-session that started before it existed), use `subagent_type: "general-purpose"`. Put
-the body of `.claude/agents/clear-reviewer.md` (everything after the frontmatter) in
-its prompt, and tell it: read-only, Bash only for `git` and `gh` read commands, no
-edits, no comments. Say in the comment's second line that the fallback was used.
+session that started before it existed), use `subagent_type: "Plan"`, which has no
+Edit or Write tools. Put the body of `.claude/agents/clear-reviewer.md` (everything
+after the frontmatter) in its prompt, and tell it: read-only, Bash only for `git` and
+`gh` read commands, no edits, no comments. The `readonly-bash` hook does not apply to
+the fallback, so its Bash limit holds only because the prompt says so. Say in the
+comment's second line that the fallback was used.
 
 ## 4. Check the result before posting
 
