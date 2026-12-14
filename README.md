@@ -1,7 +1,8 @@
 # FinLens
 
 Source-traceable financial numbers for US public companies.
-CS 6983 Project 3 · Arianna Ge (solo)
+CS 6983 Project 3 · Arianna Ge (solo: P3 is a pair project, and the professor approved
+doing it alone, so one person did every role in the process docs)
 
 - **Live:** <https://finlens-mauve.vercel.app>
 - **Demo video:** _link coming_
@@ -47,6 +48,20 @@ Tailwind CSS 4 · Zod 4 · Supabase (Postgres, Auth, row-level security) · Verc
 GitHub Actions.
 
 ## Architecture
+
+```mermaid
+graph LR
+  U["Browser (works without JavaScript)"] --> PX["src/proxy.ts: ticker case 307"]
+  PX --> APP["Next.js App Router: pages, Server Actions, /go"]
+  APP --> DOM["src/lib/domain: pure TypeScript"]
+  APP --> SRC["src/lib/sources: adapters"]
+  SRC --> SEC["SEC EDGAR: tickers, companyfacts, submissions"]
+  SRC --> DB[("Supabase: Auth + Postgres with RLS")]
+  CRON["Vercel Cron, daily 09:00 UTC"] --> JOB["/api/cron/news"]
+  JOB --> GDELT["GDELT DOC 2.0 API"]
+  JOB --> DB
+  CI["GitHub Actions: lint, typecheck, test, build, e2e, security"] --> VC["Vercel: preview per PR, production on main"]
+```
 
 - **`src/lib/domain/`:** pure TypeScript with no I/O and no clock: XBRL concept
   resolution, fiscal periods, derived Q4, restatements, consistency checks, 8-K
@@ -222,8 +237,13 @@ AI review is one layer on top of deterministic checks, not a replacement for the
 - The company page has no peer ranking yet (F4, above).
 - SEC responses are cached in memory per server instance (`"use cache"`), so a cold
   instance fetches from SEC again. The daily SEC refresh job in the PRD is not built.
-- Headlines are refreshed once a day (the Vercel Hobby plan allows one cron run a
-  day), and GDELT sometimes answers "too busy" (HTTP 429), so a company can have no
-  new headlines on some days.
+- **News headlines are often empty.** The job runs once a day (the Vercel Hobby plan
+  allows one cron run a day). GDELT's free API is busy: on 2026-12-13, 3 of 4 test
+  requests from a home connection, at least 6 s apart, got HTTP 429, and requests from
+  Vercel got 429s and dropped connections. The job retries a throttled request once
+  after 30 s ([PR #45](https://github.com/irisonly9716/finlens/pull/45)). GDELT also
+  matches the name anywhere in an article, and FinLens shows only headlines whose
+  title names the company, so few results are left. A news source with a ticker
+  filter and redistribution rights would fix this (PRD §7.1 lists the options checked).
 - Companies that don't file XBRL statements with the SEC are not covered (PRD §8).
 - The Mom Test interviews and the usability test in the PRD were not done.
