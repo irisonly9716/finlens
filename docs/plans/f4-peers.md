@@ -1,6 +1,15 @@
 # #20 F4 — Rank margins against industry peers: plan
 
-Status: **draft for review** (main at b04988e). No SEC endpoint was called: this worktree
+**Decided 2026-12-13 (Gigi):** Sprint 2 ships only the F4 domain functions
+(`src/lib/domain/peers.ts`, a PR that is "Part of #20"). The SIC index script, the frames
+adapter, caching, the UI and the E2E test go to the backlog with this plan. Decisions:
+- **Margins only:** gross, operating and net. Debt-to-equity is cut.
+- **Percentile** = (r − 1)/(n − 1) × 100, with ties sharing the average rank and n
+  counting the company.
+- **The comparable-year rule** (§2) stays an open question for the backlog work.
+- The domain tests use small hand-made rows. Real frames excerpts come with the adapter.
+
+Status: **domain only in Sprint 2**; the rest is backlog. Drafted on main at b04988e. No SEC endpoint was called: this worktree
 has no User-Agent. Sources: issue #20; PRD §5 F4, §7.1; `src/lib/domain`, `src/lib/sources`;
 the SEC pages [EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces),
 [SIC code list](https://www.sec.gov/search-filings/standard-industrial-classification-sic-code-list),
@@ -78,7 +87,7 @@ smallest correct scope, at about a day of work plus a script the user runs once.
   `percentile = (r − 1)/(n − 1) × 100`, where n includes the company. Example: values
   [0.1, 0.3, 0.3] with the company at 0.3 give r = 2.5, so the percentile is 75. Lowest is
   0, highest 100. With no peer values it's `null` + `no_peer_values`; when the company has
-  no value, the company's own reason. **Open question:** this formula or r/n.
+  no value, the company's own reason. (Formula decided 2026-12-13.)
 - Fixtures: real frames excerpts (~8 rows: AAPL plus SIC 3571 peers, one missing
   GrossProfit) in `__fixtures__/`, captured with the User-Agent (by the user or in CI).
   Percentile tests use plain numbers.
