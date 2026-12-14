@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import tickers from "./__fixtures__/company-tickers.json";
+import gdelt from "./__fixtures__/gdelt-artlist-apple.json";
 import { newsName, parseSeenDate, selectHeadlines, type NewsArticle } from "./news";
 
 // Inputs are made up unless a fixture is named. SEC names from the ticker-file fixture
@@ -237,5 +238,36 @@ describe("selectHeadlines", () => {
   it("F5-7: an empty publisher domain falls back to the URL's host", () => {
     const articles = [article({ url: "https://www.example.com/story?id=1", domain: " " })];
     expect(selectHeadlines(articles, "Apple", NOW)[0]?.domain).toBe("www.example.com");
+  });
+});
+
+// A real GDELT DOC 2.0 response, trimmed to 4 of its 10 articles (fields and values
+// unchanged): mode=artlist, format=json, query `"Apple" sourcelang:english`,
+// maxrecords=10, timespan=30d, sort=datedesc, fetched 2026-12-14T00:31:21Z.
+// GDELT matches the phrase anywhere in the article text, so none of these titles
+// names Apple; that's why titles are filtered.
+describe("selectHeadlines with a real GDELT response", () => {
+  const FETCHED = new Date("2026-12-14T00:31:21Z");
+
+  it("F5-7: drops articles whose titles don't name the company", () => {
+    expect(selectHeadlines(gdelt.articles, "Apple", FETCHED)).toEqual([]);
+  });
+
+  it("F5-7: keeps an article whose title names the company", () => {
+    expect(selectHeadlines(gdelt.articles, "Honda", FETCHED)).toEqual([
+      {
+        url: "https://www.canberratimes.com.au/story/9408291/hondas-adorable-ev-pros-and-cons-revealed/",
+        title: "Honda adorable EV pros and cons revealed",
+        domain: "canberratimes.com.au",
+        publishedAt: new Date("2026-12-13T16:45:00Z"),
+      },
+    ]);
+  });
+
+  it("F5-7: keeps both URLs of a story GDELT lists twice", () => {
+    expect(selectHeadlines(gdelt.articles, "farmland", FETCHED).map((h) => h.domain)).toEqual([
+      "dailygazette.com",
+      "dailygazette.com",
+    ]);
   });
 });
