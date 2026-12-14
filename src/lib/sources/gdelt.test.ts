@@ -75,6 +75,18 @@ describe("GDELT adapter", () => {
     expect(await fetchGdeltArticles("Apple", slow)).toEqual({ ok: false, reason: "timeout" });
   });
 
+  it("F5-7: a dropped connection keeps fetch's system error code", async () => {
+    const reset = async (): Promise<Response> => {
+      throw new TypeError("fetch failed", {
+        cause: Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" }),
+      });
+    };
+    expect(await fetchGdeltArticles("Apple", reset)).toEqual({
+      ok: false,
+      reason: "network_error:ECONNRESET",
+    });
+  });
+
   it.each([
     ["", "empty_body"],
     ["  \n", "empty_body"],

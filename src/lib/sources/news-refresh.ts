@@ -28,6 +28,16 @@ export interface RefreshOptions {
   budgetMs: number;
   /** Worst case for one company: the request timeout plus the database write. */
   perCompanyMs: number;
+  /**
+   * After a throttled, dropped or timed-out GDELT request, wait this long and retry
+   * that company once, if the retry can still finish within the budget. Unset: no retry.
+   */
+  retryDelayMs?: number;
+}
+
+/** GDELT failures worth one retry: throttling (429), a dropped connection, a timeout. */
+function isRetryable(reason: string): boolean {
+  return reason === "rate_limited" || reason === "timeout" || reason.startsWith("network_error");
 }
 
 export type CompanyOutcome =
@@ -75,8 +85,18 @@ export async function refreshNews(
       const wait = options.gapMs - (deps.clock() - lastRequestEnd);
       if (wait > 0) await deps.sleep(wait);
     }
-    const result = await deps.fetchArticles(name);
+    let result = await deps.fetchArticles(name);
     lastRequestEnd = deps.clock();
+    if (
+      !result.ok &&
+      options.retryDelayMs !== undefined &&
+      isRetryable(result.reason) &&
+      deps.clock() - start + options.retryDelayMs + options.perCompanyMs <= options.budgetMs
+    ) {
+      await deps.sleep(options.retryDelayMs);
+      result = await deps.fetchArticles(name);
+      lastRequestEnd = deps.clock();
+    }
     if (!result.ok) {
       outcomes.push({ cik, status: "failed", reason: result.reason });
       continue;

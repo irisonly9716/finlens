@@ -118,4 +118,58 @@ describe("refreshNews", () => {
     expect(lateOutcomes[1]).toEqual({ cik: "0000789019", status: "skipped", reason: "out_of_time" });
     expect(late.requests).toHaveLength(1);
   });
+
+  describe("retry", () => {
+    const RETRY = { ...OPTIONS, retryDelayMs: 30_000 };
+
+    /** fakeDeps whose GDELT answers come from a queue, one per request. */
+    function queued(answers: GdeltResult[]): ReturnType<typeof fakeDeps> {
+      const deps = fakeDeps({});
+      const base = deps.fetchArticles;
+      deps.fetchArticles = async (name) => {
+        await base(name);
+        return answers.shift() ?? { ok: true, articles: [] };
+      };
+      return deps;
+    }
+
+    it.each(["rate_limited", "timeout", "network_error", "network_error:ECONNRESET"] as const)(
+      "F5-7: after %s, waits the retry delay and retries that company once",
+      async (reason) => {
+        const deps = queued([{ ok: false, reason }, { ok: true, articles: [] }]);
+        const outcomes = await refreshNews(["0000320193"], NAMES, deps, RETRY);
+        expect(deps.requests.map((r) => r.name)).toEqual(["Apple", "Apple"]);
+        expect((deps.requests[1]?.at ?? 0) - (deps.requests[0]?.at ?? 0)).toBe(1_000 + 30_000);
+        expect(outcomes).toEqual([{ cik: "0000320193", status: "stored", headlines: 0 }]);
+      },
+    );
+
+    it("F5-7: retries only once, and reports the second failure", async () => {
+      const deps = queued([
+        { ok: false, reason: "rate_limited" },
+        { ok: false, reason: "network_error:ECONNRESET" },
+      ]);
+      expect(await refreshNews(["0000320193"], NAMES, deps, RETRY)).toEqual([
+        { cik: "0000320193", status: "failed", reason: "network_error:ECONNRESET" },
+      ]);
+      expect(deps.requests).toHaveLength(2);
+    });
+
+    it("F5-7: doesn't retry other failures, or without a retry delay", async () => {
+      const http = queued([{ ok: false, reason: "http_500" }]);
+      await refreshNews(["0000320193"], NAMES, http, RETRY);
+      expect(http.requests).toHaveLength(1);
+
+      const noRetry = queued([{ ok: false, reason: "rate_limited" }]);
+      await refreshNews(["0000320193"], NAMES, noRetry, OPTIONS);
+      expect(noRetry.requests).toHaveLength(1);
+    });
+
+    it("F5-7: doesn't retry when the retry couldn't finish within the budget", async () => {
+      const deps = queued([{ ok: false, reason: "rate_limited" }]);
+      // 1 s used + 30 s delay + 20 s per company > 45 s.
+      await refreshNews(["0000320193"], NAMES, deps, { ...RETRY, budgetMs: 45_000 });
+      expect(deps.requests).toHaveLength(1);
+    });
+  });
 });
