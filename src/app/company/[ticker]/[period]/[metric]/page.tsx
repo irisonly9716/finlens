@@ -8,6 +8,7 @@ import { SourceTrailView } from "@/components/SourceTrail";
 import { UnknownCompany } from "@/components/UnknownCompany";
 import { companyHref } from "@/components/SearchResults";
 import { sourcePagePath } from "@/lib/domain/source-trail";
+import { sourceTitle } from "../../../page-title";
 import { loadSourcePage } from "./load-source-page";
 
 // F3 source drill-down, one page per number. Same loading pattern as the company page
@@ -18,7 +19,12 @@ import { loadSourcePage } from "./load-source-page";
 // isn't used: its UI would only reach the page through JavaScript.
 export const instant = false;
 
-/** Canonical link to the SEC spelling of the ticker (BRKB → BRK-B); not-found states are noindex. */
+/**
+ * Title "Gross margin, FY2026 · Apple Inc. (AAPL) · FinLens" (WCAG 2.4.2, #32) and a
+ * canonical link to the SEC spelling of the ticker (BRKB → BRK-B); not-found states are
+ * noindex. loadSourcePage is the page's own loader over cached lookups, so the title
+ * adds no SEC request.
+ */
 export async function generateMetadata({
   params,
 }: PageProps<"/company/[ticker]/[period]/[metric]">): Promise<Metadata> {
@@ -27,7 +33,7 @@ export async function generateMetadata({
   switch (data.kind) {
     case "trail":
       return {
-        title,
+        title: sourceTitle(data.company, data.trail.metric, data.trail.label),
         alternates: { canonical: sourcePagePath(data.company.ticker, data.trail.key, data.trail.metric) },
       };
     case "not_found":
