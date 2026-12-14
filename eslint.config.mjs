@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Generated coverage report (gitignored, but ESLint doesn't read .gitignore).
     "coverage/**",
+    // Other Claude Code sessions' git worktrees (gitignored too).
+    ".claude/worktrees/**",
   ]),
 ]);
 

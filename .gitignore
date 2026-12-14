@@ -48,3 +48,5 @@ next-env.d.ts
 # claude code (personal, machine-specific)
 .claude/settings.local.json
 CLAUDE.local.md
+# other Claude Code sessions' git worktrees
+.claude/worktrees/
