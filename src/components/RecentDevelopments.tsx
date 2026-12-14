@@ -81,14 +81,15 @@ export function RecentDevelopmentsList({ events }: { events: readonly EightKEven
 /**
  * The company page's Recent developments section. Server-rendered without Suspense
  * (the company page must work without JavaScript); connection() moves the clock read
- * to request time under Cache Components.
+ * to request time under Cache Components, as in createSupabaseServerClient.
  */
 export async function RecentDevelopments({ cik }: { cik: string }): Promise<JSX.Element> {
+  // Outside the try: during the prerender pass connection() rejects on purpose, and
+  // Next must see that, not an error state.
+  await connection();
   let events: EightKEvent[] | null;
   try {
-    const filings = await getCompanyFilings(cik);
-    await connection();
-    events = recentEightKs(filings, new Date());
+    events = recentEightKs(await getCompanyFilings(cik), new Date());
   } catch (error) {
     console.error(`Failed to load SEC submissions for CIK ${cik}`, error);
     events = null;
