@@ -6,27 +6,29 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 FinLens (CS 6983 Project 3, solo): a Next.js app showing source-traceable financial
 metrics for US public companies from SEC EDGAR XBRL data, industry peer percentiles, and
-an AI "recent developments" brief whose claims are checked against cited sources.
-The spec (feature IDs F1–F7 and acceptance-criteria IDs such as `F2-2`, written to map
+"recent developments" (categorized 8-K events and GDELT headlines). The AI summary is
+backlog #37. The spec (feature IDs F1–F7 and acceptance-criteria IDs such as `F2-2`, written to map
 directly onto tests):
 
 @docs/PRD.md
 
-The repo is currently a scaffold (create-next-app + Vitest); most of the architecture
-below is planned in the PRD, not yet built.
+Built: F1, F2, F3, F5 v1 (no AI summary) and F6; F4 has its domain functions only.
 
 ## Commands
 
 ```bash
 npm run dev          # Next dev server (Turbopack) on :3000
 npm run build
+npm start            # serve the production build
 npm run lint         # ESLint 9 flat config (next core-web-vitals + typescript)
 npm run typecheck    # next typegen && tsc --noEmit (typegen needed for LayoutProps/PageProps globals)
 npm test             # vitest run
 npm run test:watch
+npm run test:coverage   # vitest with v8 coverage of src/lib/domain; fails under 80% lines
 npx vitest run src/lib/domain/metrics.test.ts   # single file
 npx vitest run -t "F2-2"                         # tests matching a name
 npm run test:e2e     # Playwright E2E (reuses the dev server on :3000, starts one if none)
+npm run test:e2e:prod   # Playwright E2E against next build && next start on :3100 (what CI runs)
 ```
 
 ## Stack notes
@@ -48,22 +50,23 @@ npm run test:e2e     # Playwright E2E (reuses the dev server on :3000, starts on
   dependency is reviewed — AI can hallucinate package names). Denied: reading `.env`
   files, `git push --force`, `git reset --hard`.
 
-## Planned architecture (from PRD §7)
+## Architecture (PRD §7)
 
 - **`src/lib/domain/`** — pure TypeScript: XBRL concept resolution (ordered fallback
   concepts + admin overrides), fiscal period alignment (`fy`/`fp`, not calendar),
   derived Q4 = FY − 9M YTD, restatement handling (latest filing wins), consistency
   checks, peer percentiles, and the AI citation checker.
-- **`src/lib/sources/`** — thin adapters for SEC EDGAR, GDELT news, and the Claude API.
+- **`src/lib/sources/`** — thin adapters for SEC EDGAR, GDELT news and Supabase; no
+  Claude API in v1.
 - **External calls run in route handlers / server actions only:** SEC has no CORS and
   allows ≤ 10 req/s; GDELT is fetched only by a scheduled job (≥ 5 s spacing) and
   cached, never on page view.
 - **Supabase** (Postgres + Auth, RLS on every user-owned table); Vercel deploy + Vercel
-  Cron for daily refresh; GitHub Actions CI; Playwright for E2E.
-- **AI brief (F5):** model from `ANTHROPIC_MODEL` (default `claude-opus-5-5`), structured
-  JSON output validated with Zod via `messages.parse()`; every claim cites bundle source
-  ids (`m:<metric>:<period>`, `f:<accession>`, `n:<id>`), and a deterministic checker
-  verifies ids and numbers before saving. Cached once per company per day.
+  Cron for the daily news job (`/api/cron/news`); GitHub Actions CI; Playwright for E2E.
+- **The Supabase secret-key client** (`src/lib/sources/supabase-admin.ts`) is
+  server-only and used only by the cron.
+- **AI summary (F5, backlog #37):** not in v1; the F5-1/F5-2 checkers stay for it
+  (PRD §7.2).
 
 ## Coding conventions
 
@@ -89,17 +92,17 @@ npm run test:e2e     # Playwright E2E (reuses the dev server on :3000, starts on
 - Adapters in `src/lib/sources/` are mocked in unit tests.
 - Playwright E2E lives in `e2e/` (`playwright.config.ts`): local Chrome
   (`channel: "chrome"`, no browser download), 1 worker because every search hits SEC.
-  `e2e/f1-search.spec.ts` covers F1; extend it along the core flow
-  (search → company page → drill-down → brief).
+  The specs follow the core flow (search → company page → drill-down → recent
+  developments), plus the watchlist specs (`e2e/f6-*.spec.ts`).
 - Target ≥ 80% line coverage for `src/lib/domain/`.
 
 ## Do / Don't
 
 **Do**
-- Call SEC, GDELT and Claude only from the server; every SEC request sends the
-  descriptive `User-Agent` with contact email.
+- Call SEC and GDELT (and any model API later) only from the server; every SEC request
+  sends the descriptive `User-Agent` with contact email.
 - Show the "For informational purposes only. Not investment advice." disclaimer with
-  the brief, and "News via the GDELT Project" (linked) wherever headlines appear.
+  the recent-developments section, and "News via the GDELT Project" (linked) wherever headlines appear.
 - Read the relevant guide in `node_modules/next/dist/docs/` before writing Next.js code.
 
 **Don't**
