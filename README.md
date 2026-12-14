@@ -23,7 +23,7 @@ explains companies. It never predicts prices or gives investment advice.
 | F1 | Find a company | Search by ticker (any case) or name prefix (up to 10 matches); an unknown ticker gets suggestions. Works without JavaScript. | [#11](https://github.com/irisonly9716/finlens/issues/11), [#4](https://github.com/irisonly9716/finlens/issues/4), [#33](https://github.com/irisonly9716/finlens/issues/33) |
 | F2 | Company page | 12 canonical metrics for the last 5 fiscal years and 4 quarters, with fiscal labels (`FY2025`, `Q2 FY2025`), derived Q4, restatements (latest filing wins), consistency flags, and "—" with a reason instead of `0` for missing data. | [#12](https://github.com/irisonly9716/finlens/issues/12), [#14](https://github.com/irisonly9716/finlens/issues/14) |
 | F3 | Source drill-down | A server-rendered page for every number: form, fiscal period, filing date, concept, accession number and the sec.gov filing link, or the formula and each input's source. | [#15](https://github.com/irisonly9716/finlens/issues/15) |
-| F5 | Recent developments | The company's 8-K and 8-K/A filings from the last 90 days with their F5-6 categories and severity and a sec.gov link, plus the disclaimer. News headlines from the [GDELT Project](https://www.gdeltproject.org/), fetched once a day by a Vercel Cron job, come with [PR #42](https://github.com/irisonly9716/finlens/pull/42). | [#17](https://github.com/irisonly9716/finlens/issues/17), [#18](https://github.com/irisonly9716/finlens/issues/18) |
+| F5 | Recent developments | The company's 8-K and 8-K/A filings from the last 90 days with their F5-6 categories and severity and a sec.gov link, then up to 10 news headlines from the last 30 days via the [GDELT Project](https://www.gdeltproject.org/), plus the disclaimer. A Vercel Cron job fetches the headlines once a day; page views never call GDELT. | [#17](https://github.com/irisonly9716/finlens/issues/17), [#18](https://github.com/irisonly9716/finlens/issues/18) |
 | F6 | Sign-in and watchlist | Email and password sign-in (Supabase Auth); a private watchlist of up to 20 companies (row-level security); change flags since "Mark as seen": new 10-K, 10-Q or 8-K filings, and margins that moved more than 3 percentage points. | [#16](https://github.com/irisonly9716/finlens/issues/16) |
 
 Not in v1:
@@ -53,8 +53,11 @@ GitHub Actions.
   categories, citation checks, watchlist flags and peer percentiles. Missing data is
   `null` with a reason, never `0`.
 - **`src/lib/sources/`:** thin adapters for SEC EDGAR (descriptive `User-Agent`, at
-  most 10 requests a second, cached with `"use cache"`) and Supabase. Every external
-  call runs on the server.
+  most 10 requests a second, cached with `"use cache"`), GDELT and Supabase. Every
+  external call runs on the server.
+- **Daily news job:** Vercel Cron calls `/api/cron/news` once a day. It fetches GDELT
+  headlines at least 5 seconds apart and stores only the headline, publisher domain,
+  URL and time in Supabase. Pages read that table.
 - **`src/app/`:** pages, Server Actions and route handlers. Search, the company page
   and the source page render in one response, so they work without JavaScript.
   Redirects happen before rendering, in `src/proxy.ts` and the `/go` route handler,
@@ -84,6 +87,8 @@ plan works).
      Supabase project.
    - Optional: the `E2E_USER_*` names, for the F6 E2E tests. Without them those tests
      skip.
+   - Optional: `SUPABASE_SECRET_KEY` and `CRON_SECRET` (server-only), only to run the
+     news job locally. Production keeps them in Vercel.
 3. Create a Supabase project. In its SQL editor, run the files in
    [`supabase/migrations/`](supabase/migrations/) in order (oldest file name first).
    The auth settings are in [docs/deploy.md](docs/deploy.md#auth-settings-16).
@@ -174,5 +179,8 @@ I built FinLens with Claude Code. The setup is in the repo:
 - The company page has no peer ranking yet (F4, above).
 - SEC responses are cached in memory per server instance (`"use cache"`), so a cold
   instance fetches from SEC again. The daily SEC refresh job in the PRD is not built.
+- Headlines are refreshed once a day (the Vercel Hobby plan allows one cron run a
+  day), and GDELT sometimes answers "too busy" (HTTP 429), so a company can have no
+  new headlines on some days.
 - Companies that don't file XBRL statements with the SEC are not covered (PRD §8).
 - The Mom Test interviews and the usability test in the PRD were not done.

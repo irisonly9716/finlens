@@ -1,6 +1,6 @@
 # Sprint 2 retro
 
-<!-- Written on 2026-12-13, based on the repo history of Sprint 2 up to 8bc887f. -->
+<!-- Written on 2026-12-13, based on the repo history of Sprint 2 up to cb72f94. -->
 
 |               |                                                                                                  |
 | ------------- | ------------------------------------------------------------------------------------------------ |
@@ -13,13 +13,13 @@
 ## Went well
 
 - I ran one Claude Code session per issue. Each session had its own git worktree,
-  branch and PR, and several ran at the same time. 11 PRs were merged in two days.
+  branch and PR, and several ran at the same time. 12 PRs were merged in two days.
 - I set up CI first (#13). After that, every PR ran lint, typecheck, tests, build,
   E2E and the security checks before I merged it.
 - E2E tests with JavaScript turned off caught real problems. On a production build,
   redirects and "not found" pages returned 200 with a blank page (#33). Now CI runs
   the E2E tests against a production build.
-- Unit tests grew from 122 to 392, and domain line coverage stayed at 100%.
+- Unit tests grew from 122 to 512, and domain line coverage stayed at 100%.
 - I cut scope when time was short, but the core flow still works end to end on the
   live site.
 
