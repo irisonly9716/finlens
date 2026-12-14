@@ -1,0 +1,20 @@
+#!/bin/sh
+# Pre-commit hook: scan the staged changes for secrets with gitleaks.
+# Turn it on once per clone:  git config core.hooksPath .githooks
+#
+# gitleaks v8.19+: `git --pre-commit --staged` scans only what is staged,
+# --redact hides the secret in the output, --verbose shows the file and line.
+# Without gitleaks on PATH the commit goes through with a notice: the gitleaks job in
+# CI and GitHub push protection still block a leaked secret.
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks is not on PATH, so the secrets scan was skipped (CI still runs gitleaks)." >&2
+  exit 0
+fi
+
+gitleaks git --pre-commit --staged --redact --verbose --no-banner
+status=$?
+if [ "$status" -ne 0 ]; then
+  echo "pre-commit: gitleaks stopped this commit (exit $status). Unstage or remove the secret. If it is a false positive, add its Fingerprint to .gitleaksignore." >&2
+fi
+exit "$status"
