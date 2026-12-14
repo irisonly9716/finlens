@@ -53,7 +53,8 @@ npm run test:e2e:prod   # Playwright E2E against next build && next start on :31
 ## Architecture (PRD §7)
 
 - **`src/lib/domain/`** — pure TypeScript: XBRL concept resolution (ordered fallback
-  concepts + admin overrides), fiscal period alignment (`fy`/`fp`, not calendar),
+  concepts + admin overrides), fiscal periods from each fact's own `start`/`end`
+  against the fiscal year-end (not the companyfacts `fy`/`fp` fields or the calendar),
   derived Q4 = FY − 9M YTD, restatement handling (latest filing wins), consistency
   checks, peer percentiles, and the AI citation checker.
 - **`src/lib/sources/`** — thin adapters for SEC EDGAR, GDELT news and Supabase; no
