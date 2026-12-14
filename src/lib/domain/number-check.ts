@@ -54,13 +54,28 @@ const UNIT_EXPONENTS: Record<string, number> = {
   trillion: 12,
 };
 
-const NUMBER =
-  /(\$)?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?:\s?(%|percentage points?\b|pp\b|thousand\b|million\b|billion\b|trillion\b|[kmbt](?![a-z])))?/gi;
+/** A percent sign, percentage points or a scale word; a letter abbreviation needs no letter after it. */
+const UNIT = String.raw`%|percentage points?\b|pp\b|thousand\b|million\b|billion\b|trillion\b|[kmbt](?![a-z])`;
 
-const MONTH_DAY =
-  /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+\d{1,2}(?![\d%]|\.\d)/gi;
+/** Lookahead: no unit follows, so the digits before it can be a day or an item code, not a figure. */
+const NO_UNIT_AFTER = String.raw`(?!\s?(?:${UNIT}))`;
 
-const ITEM_CODES = /\bitems?\s+\d+\.\d+(?:\s*(?:,\s*(?:and\s+)?|and\s+)\d+\.\d+)*/gi;
+const NUMBER = new RegExp(
+  String.raw`(\$)?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?:\s?(${UNIT}))?`,
+  "gi",
+);
+
+const MONTH_DAY = new RegExp(
+  String.raw`\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+\d{1,2}(?!\d|\.\d)${NO_UNIT_AFTER}`,
+  "gi",
+);
+
+/** An 8-K item code is `N.NN` (e.g. 2.02). */
+const ITEM_CODE = String.raw`\d\.\d{2}(?!\d)${NO_UNIT_AFTER}`;
+const ITEM_CODES = new RegExp(
+  String.raw`\bitems?\s+${ITEM_CODE}(?:\s*(?:,\s*(?:and\s+)?|and\s+)${ITEM_CODE})*`,
+  "gi",
+);
 
 function extractNumbers(summary: string): ShownNumber[] {
   const blank = (m: string): string => " ".repeat(m.length);
