@@ -156,9 +156,10 @@ describe("F6-1 watchlist add/remove form (#16)", () => {
       ok: true,
       value: { cik: "0000320193", returnTo: "/watchlist" },
     });
-    expect(
-      parseWatchlistForm({ cik: "0000320193", returnTo: "//evil.example" }),
-    ).toEqual({ ok: true, value: { cik: "0000320193", returnTo: "/watchlist" } });
+    expect(parseWatchlistForm({ cik: "0000320193", returnTo: "//evil.example" })).toEqual({
+      ok: true,
+      value: { cik: "0000320193", returnTo: "/watchlist" },
+    });
   });
 
   it("F6-1: rejects a CIK that is not exactly 10 ASCII digits", () => {

@@ -22,12 +22,8 @@ describe("F6-1 current user from verified claims (#16)", () => {
 
   it("F6-1: signed out (no claims), an invalid token or no sub means no user", async () => {
     expect(await getCurrentUser(clientWith({ data: null, error: null }))).toBeNull();
-    expect(
-      await getCurrentUser(clientWith({ data: null, error: new Error("invalid JWT") })),
-    ).toBeNull();
-    expect(
-      await getCurrentUser(clientWith({ data: { claims: { sub: "" } }, error: null })),
-    ).toBeNull();
+    expect(await getCurrentUser(clientWith({ data: null, error: new Error("invalid JWT") }))).toBeNull();
+    expect(await getCurrentUser(clientWith({ data: { claims: { sub: "" } }, error: null }))).toBeNull();
   });
 
   it("F6-1: no client (Supabase not configured) means no user", async () => {

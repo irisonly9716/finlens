@@ -27,6 +27,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      # Prettier settings in .prettierrc.json; Markdown docs and the SEC JSON fixtures
+      # are skipped (.prettierignore). Fix locally with `npm run format`.
+      - run: npm run format:check
 
   typecheck:
     needs: lint
@@ -80,6 +83,14 @@ jobs:
   e2e:
     needs: build
     runs-on: ubuntu-latest
+    # One e2e job at a time across the whole repo (#53). Every run signs in as the same
+    # two Supabase test users and clears their watchlists before each test, so two runs
+    # at once delete each other's rows and F6 tests fail at random. A second run waits
+    # instead of cancelling the first. GitHub keeps only one waiting job per group: when
+    # a third run queues, the one already waiting is cancelled (re-run it).
+    concurrency:
+      group: e2e-supabase-test-users
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

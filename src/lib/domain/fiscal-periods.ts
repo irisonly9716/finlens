@@ -30,8 +30,7 @@ export interface FiscalPeriod {
 export type FiscalPeriodReason = "no_fiscal_calendar" | "unrecognized_duration";
 
 export type FiscalPeriodResult =
-  | { period: FiscalPeriod; reason?: never }
-  | { period: null; reason: FiscalPeriodReason };
+  { period: FiscalPeriod; reason?: never } | { period: null; reason: FiscalPeriodReason };
 
 const DAY_MS = 86_400_000;
 /** Slack for year-ends extrapolated past the learned ones (52/53-week drift). */
@@ -83,9 +82,7 @@ export function buildFiscalCalendar(facts: readonly XbrlFact[]): FiscalCalendar 
     const seen = byFy.get(fy);
     if (!seen || filed > seen.filed) byFy.set(fy, { end, filed });
   }
-  const yearEnds = [...byFy.entries()]
-    .map(([fy, { end }]) => ({ fy, end }))
-    .sort((a, b) => a.fy - b.fy);
+  const yearEnds = [...byFy.entries()].map(([fy, { end }]) => ({ fy, end })).sort((a, b) => a.fy - b.fy);
   return { yearEnds };
 }
 

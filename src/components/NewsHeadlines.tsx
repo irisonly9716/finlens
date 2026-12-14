@@ -43,7 +43,8 @@ export function NewsHeadlineList({
               {h.title}
             </a>
             <p className={`text-sm ${MUTED}`}>
-              {h.domain} · <time dateTime={h.publishedAt.toISOString()}>{DATE_FORMAT.format(h.publishedAt)}</time>
+              {h.domain} ·{" "}
+              <time dateTime={h.publishedAt.toISOString()}>{DATE_FORMAT.format(h.publishedAt)}</time>
             </p>
           </li>
         ))}

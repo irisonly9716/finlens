@@ -15,16 +15,12 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "FinLens",
-  description:
-    "Source-traceable financial metrics for US public companies, from SEC EDGAR filings.",
+  description: "Source-traceable financial metrics for US public companies, from SEC EDGAR filings.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         {/* Static: the root layout never reads cookies, so public pages keep their shells (#16). */}
         <SiteHeader />

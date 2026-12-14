@@ -77,9 +77,7 @@ describe("F6-1 safe return path after sign-in (#16)", () => {
   });
 
   it("F6-1: keeps an ordinary percent-encoded segment", () => {
-    expect(safeReturnPath("/search?q=berkshire%20hathaway")).toBe(
-      "/search?q=berkshire%20hathaway",
-    );
+    expect(safeReturnPath("/search?q=berkshire%20hathaway")).toBe("/search?q=berkshire%20hathaway");
   });
 
   it("F6-1: rejects a path longer than 512 characters", () => {

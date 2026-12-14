@@ -35,9 +35,7 @@ export async function createSupabaseServerClient(): Promise<SupabaseClient | nul
       },
       setAll(cookiesToSet) {
         try {
-          cookiesToSet.forEach(({ name, value, options }) =>
-            cookieStore.set(name, value, options),
-          );
+          cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
         } catch {
           // Called from a Server Component, which can't set cookies. Safe to ignore:
           // src/proxy.ts refreshes the session before pages that read it render.
@@ -52,9 +50,7 @@ export async function createSupabaseServerClient(): Promise<SupabaseClient | nul
  * and expiry (Supabase: "Use getClaims to protect pages and user data"); getSession()
  * is never trusted on the server.
  */
-export async function getCurrentUser(
-  client: SupabaseClient | null,
-): Promise<CurrentUser | null> {
+export async function getCurrentUser(client: SupabaseClient | null): Promise<CurrentUser | null> {
   if (client === null) return null;
   const { data, error } = await client.auth.getClaims();
   if (error !== null || data === null) return null;

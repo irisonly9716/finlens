@@ -136,7 +136,10 @@ describe("refreshNews", () => {
     it.each(["rate_limited", "timeout", "network_error", "network_error:ECONNRESET"] as const)(
       "F5-7: after %s, waits the retry delay and retries that company once",
       async (reason) => {
-        const deps = queued([{ ok: false, reason }, { ok: true, articles: [] }]);
+        const deps = queued([
+          { ok: false, reason },
+          { ok: true, articles: [] },
+        ]);
         const outcomes = await refreshNews(["0000320193"], NAMES, deps, RETRY);
         expect(deps.requests.map((r) => r.name)).toEqual(["Apple", "Apple"]);
         expect((deps.requests[1]?.at ?? 0) - (deps.requests[0]?.at ?? 0)).toBe(1_000 + 30_000);

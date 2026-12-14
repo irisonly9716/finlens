@@ -23,9 +23,7 @@ export interface Brief {
   watch_items: BriefWatchItem[];
 }
 
-export type Verification =
-  | { status: "verified" }
-  | { status: "unverified"; reasons: string[] };
+export type Verification = { status: "verified" } | { status: "unverified"; reasons: string[] };
 
 export type Verified<T> = T & { verification: Verification };
 

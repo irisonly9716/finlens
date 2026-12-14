@@ -17,7 +17,10 @@ async function run(path: string): Promise<{ status: number; location: string | n
 
 describe("F1-1 proxy: ticker case before rendering (#33)", () => {
   it("F1-1: redirects a lowercase ticker with a 307", async () => {
-    expect(await run("/company/aapl")).toEqual({ status: 307, location: "http://localhost/company/AAPL" });
+    expect(await run("/company/aapl")).toEqual({
+      status: 307,
+      location: "http://localhost/company/AAPL",
+    });
   });
 
   it("F1-1: redirects a share-class dot to the SEC hyphen", async () => {
@@ -31,7 +34,12 @@ describe("F1-1 proxy: ticker case before rendering (#33)", () => {
   });
 
   it("F1-1: passes through a ticker already in SEC spelling", async () => {
-    for (const path of ["/company/AAPL", "/company/BRK-B", "/company/BRKB", "/company/AAPL/FY2025/revenue"]) {
+    for (const path of [
+      "/company/AAPL",
+      "/company/BRK-B",
+      "/company/BRKB",
+      "/company/AAPL/FY2025/revenue",
+    ]) {
       expect((await run(path)).location, path).toBeNull();
     }
   });
@@ -122,9 +130,7 @@ describe("F6-1 proxy: Supabase session refresh (#16)", () => {
     expect(response.cookies.get(AUTH_COOKIE)?.value).toBe("refreshed");
     expect(response.headers.get("cache-control")).toContain("no-store");
     // The page sees the refreshed cookie too (forwarded request headers).
-    expect(response.headers.get("x-middleware-request-cookie")).toContain(
-      `${AUTH_COOKIE}=refreshed`,
-    );
+    expect(response.headers.get("x-middleware-request-cookie")).toContain(`${AUTH_COOKIE}=refreshed`);
   });
 
   it("F6-1: the ticker 307 still comes first, without calling Supabase", async () => {

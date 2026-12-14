@@ -10,7 +10,8 @@ import { LOAD_TIMEOUT, expectCompanyHeading } from "./supabase-helpers";
 // attribution link.
 
 const DISCLAIMER = "For informational purposes only. Not investment advice.";
-const FILING_INDEX = /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/320193\/\d{18}\/\d{10}-\d{2}-\d{6}-index\.htm$/;
+const FILING_INDEX =
+  /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/320193\/\d{18}\/\d{10}-\d{2}-\d{6}-index\.htm$/;
 
 /** F5-7: if the section shows headlines, it credits GDELT with a link, and each has a link. */
 async function expectNewsAttributionIfHeadlines(section: Locator): Promise<void> {

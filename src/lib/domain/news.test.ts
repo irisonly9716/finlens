@@ -95,16 +95,14 @@ describe("selectHeadlines", () => {
   }
 
   it("F5-7: returns title, domain, URL and publish time", () => {
-    expect(selectHeadlines([article({ title: "  Apple reports results " })], "Apple", NOW)).toEqual(
-      [
-        {
-          url: "https://news.example.com/a",
-          title: "Apple reports results",
-          domain: "news.example.com",
-          publishedAt: new Date("2026-12-12T12:00:00Z"),
-        },
-      ],
-    );
+    expect(selectHeadlines([article({ title: "  Apple reports results " })], "Apple", NOW)).toEqual([
+      {
+        url: "https://news.example.com/a",
+        title: "Apple reports results",
+        domain: "news.example.com",
+        publishedAt: new Date("2026-12-12T12:00:00Z"),
+      },
+    ]);
   });
 
   it("F5-7: keeps titles that contain the name as a whole word, ignoring case", () => {
@@ -166,9 +164,7 @@ describe("selectHeadlines", () => {
       article({ url: "https://a.example/1", seendate: "2026-12-12" }),
       article({ url: "https://a.example/2" }),
     ];
-    expect(selectHeadlines(articles, "Apple", NOW).map((h) => h.url)).toEqual([
-      "https://a.example/2",
-    ]);
+    expect(selectHeadlines(articles, "Apple", NOW).map((h) => h.url)).toEqual(["https://a.example/2"]);
   });
 
   it("F5-7: sorts newest first, and equal times keep GDELT's order", () => {

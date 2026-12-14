@@ -100,9 +100,9 @@ function WatchlistTable({
   return (
     <>
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        Flags show new 10-K, 10-Q and 8-K filings (amendments included) and moves of more than
-        3 percentage points in the latest quarter&apos;s gross, operating or net margin since you
-        last marked a company as seen. {rows.length} of {WATCHLIST_LIMIT} companies.
+        Flags show new 10-K, 10-Q and 8-K filings (amendments included) and moves of more than 3
+        percentage points in the latest quarter&apos;s gross, operating or net margin since you last
+        marked a company as seen. {rows.length} of {WATCHLIST_LIMIT} companies.
       </p>
       <form action={markAllAsSeen}>
         <input type="hidden" name="returnTo" value="/watchlist" />
@@ -115,11 +115,21 @@ function WatchlistTable({
           <caption className="sr-only">Companies in your watchlist</caption>
           <thead>
             <tr className="border-b border-zinc-300 dark:border-zinc-700">
-              <th scope="col" className="py-2 pr-4">Company</th>
-              <th scope="col" className="py-2 pr-4">Ticker</th>
-              <th scope="col" className="py-2 pr-4">CIK</th>
-              <th scope="col" className="py-2 pr-4">Changes since marked as seen</th>
-              <th scope="col" className="py-2"><span className="sr-only">Actions</span></th>
+              <th scope="col" className="py-2 pr-4">
+                Company
+              </th>
+              <th scope="col" className="py-2 pr-4">
+                Ticker
+              </th>
+              <th scope="col" className="py-2 pr-4">
+                CIK
+              </th>
+              <th scope="col" className="py-2 pr-4">
+                Changes since marked as seen
+              </th>
+              <th scope="col" className="py-2">
+                <span className="sr-only">Actions</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -197,10 +207,7 @@ export default async function WatchlistPage(): Promise<JSX.Element> {
     );
   }
 
-  const [list, companies] = await Promise.all([
-    listWatchlistRows(supabase, user.id),
-    companiesByCik(),
-  ]);
+  const [list, companies] = await Promise.all([listWatchlistRows(supabase, user.id), companiesByCik()]);
   if (!list.ok) console.error("Watchlist read failed", { reason: list.reason });
   const rows = list.ok ? await withFlags(list.value) : [];
 
@@ -210,7 +217,9 @@ export default async function WatchlistPage(): Promise<JSX.Element> {
       {list.ok ? (
         <WatchlistTable rows={rows} companies={companies} />
       ) : (
-        <p role="status">Your watchlist is temporarily unavailable. Please try again in a few minutes.</p>
+        <p role="status">
+          Your watchlist is temporarily unavailable. Please try again in a few minutes.
+        </p>
       )}
     </Shell>
   );

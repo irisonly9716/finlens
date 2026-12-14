@@ -1,11 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
-import {
-  deleteOldHeadlines,
-  listRecentHeadlines,
-  listWatchedCiks,
-  storeHeadlines,
-} from "./news-items";
+import { deleteOldHeadlines, listRecentHeadlines, listWatchedCiks, storeHeadlines } from "./news-items";
 
 // A fake PostgREST query builder: records every call and resolves to `result`.
 interface Call {
@@ -27,9 +22,11 @@ function fakeClient(result: {
     };
   }
   builder.then = (resolve: (value: unknown) => unknown) =>
-    Promise.resolve({ data: result.data ?? null, error: result.error, count: result.count ?? null }).then(
-      resolve,
-    );
+    Promise.resolve({
+      data: result.data ?? null,
+      error: result.error,
+      count: result.count ?? null,
+    }).then(resolve);
   const client = {
     from: (table: string) => {
       calls.push({ method: "from", args: [table] });
@@ -106,7 +103,12 @@ describe("news_items access", () => {
     expect(empty.calls).toEqual([]);
     const headline = { url: "https://a.example/1", title: "t", domain: "d", publishedAt: NOW };
     expect(
-      await storeHeadlines(fakeClient({ error: { code: "23514" } }).client, "0000320193", [headline], NOW),
+      await storeHeadlines(
+        fakeClient({ error: { code: "23514" } }).client,
+        "0000320193",
+        [headline],
+        NOW,
+      ),
     ).toEqual({ ok: false, reason: "23514" });
   });
 
@@ -118,7 +120,10 @@ describe("news_items access", () => {
       { method: "delete", args: [{ count: "exact" }] },
       { method: "lt", args: ["published_at", CUTOFF] },
     ]);
-    expect(await deleteOldHeadlines(fakeClient({ error: null }).client, NOW)).toEqual({ ok: true, value: 0 });
+    expect(await deleteOldHeadlines(fakeClient({ error: null }).client, NOW)).toEqual({
+      ok: true,
+      value: 0,
+    });
     expect(await deleteOldHeadlines(fakeClient({ error: { code: "x" } }).client, NOW)).toEqual({
       ok: false,
       reason: "x",
@@ -165,7 +170,11 @@ describe("news_items access", () => {
       await listRecentHeadlines(fakeClient({ error: { code: "PGRST205" } }).client, "0000320193", NOW),
     ).toEqual({ ok: false, reason: "PGRST205" });
     expect(
-      await listRecentHeadlines(fakeClient({ data: [{ url: 1 }], error: null }).client, "0000320193", NOW),
+      await listRecentHeadlines(
+        fakeClient({ data: [{ url: 1 }], error: null }).client,
+        "0000320193",
+        NOW,
+      ),
     ).toEqual({ ok: false, reason: "invalid_rows" });
   });
 });

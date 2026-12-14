@@ -79,7 +79,10 @@ test.describe("F3: source drill-down", () => {
     page,
   }) => {
     await openCompany(page, "AAPL");
-    await yearsTable(page).getByRole("link", { name: /^Revenue, FY\d{4}: / }).first().click();
+    await yearsTable(page)
+      .getByRole("link", { name: /^Revenue, FY\d{4}: / })
+      .first()
+      .click();
 
     await expect(page).toHaveURL(/\/company\/AAPL\/FY\d{4}\/revenue$/, { timeout: LOAD_TIMEOUT });
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Revenue, FY\d{4}$/);
@@ -93,7 +96,10 @@ test.describe("F3: source drill-down", () => {
 
   test("F3-2: a margin shows its formula and both input sources", async ({ page }) => {
     await openCompany(page, "AAPL");
-    await yearsTable(page).getByRole("link", { name: /^Gross margin, FY\d{4}: / }).first().click();
+    await yearsTable(page)
+      .getByRole("link", { name: /^Gross margin, FY\d{4}: / })
+      .first()
+      .click();
 
     await expect(page).toHaveURL(/\/FY\d{4}\/gross_margin$/, { timeout: LOAD_TIMEOUT });
     await expect(page.getByText("Formula: Gross profit ÷ Revenue")).toBeVisible();
@@ -199,7 +205,8 @@ test.describe("PRD §4: every number has a source (F3 success metric)", () => {
       // found input's filing. Every link has the index-page format.
       expect(filingLinks.length, `${href}: no sec.gov link`).toBeGreaterThan(0);
       for (const link of filingLinks) expect(link, href).toMatch(pattern);
-      const derived = /\/(gross_margin|operating_margin|net_margin|free_cash_flow|total_debt|debt_to_equity)$/;
+      const derived =
+        /\/(gross_margin|operating_margin|net_margin|free_cash_flow|total_debt|debt_to_equity)$/;
       if (derived.test(href)) expect(html, href).toContain("Formula:");
     }
     return hrefs.length;
@@ -212,7 +219,8 @@ test.describe("PRD §4: every number has a source (F3 success metric)", () => {
     test.setTimeout(600_000);
     const started = Date.now();
     let checked = 0;
-    for (const { ticker, cik } of COMPANIES) checked += await checkEverySource(page, request, ticker, cik);
+    for (const { ticker, cik } of COMPANIES)
+      checked += await checkEverySource(page, request, ticker, cik);
     const seconds = ((Date.now() - started) / 1000).toFixed(1);
     console.log(`PRD §4 F3 metric: ${checked} source pages checked in ${seconds} s`);
     test.info().annotations.push({ type: "timing", description: `${checked} pages in ${seconds} s` });
@@ -226,7 +234,10 @@ test.describe("PRD §4: every number has a source (F3 success metric)", () => {
 
     for (const { ticker, cik } of COMPANIES) {
       await openCompany(page, ticker);
-      await yearsTable(page).getByRole("link", { name: /^Revenue, FY\d{4}: / }).first().click();
+      await yearsTable(page)
+        .getByRole("link", { name: /^Revenue, FY\d{4}: / })
+        .first()
+        .click();
       const filing = page.getByRole("link", { name: /^Open filing / }).first();
       const href = await filing.getAttribute("href");
       expect(href).toMatch(indexLinkPattern(cik));
@@ -255,7 +266,10 @@ test.describe("PRD §6: source drill-down without JavaScript", () => {
     await expectReportedSource(page, 320193);
 
     await openCompany(page, "JPM");
-    await yearsTable(page).getByRole("link", { name: /^Net income, FY\d{4}: / }).first().click();
+    await yearsTable(page)
+      .getByRole("link", { name: /^Net income, FY\d{4}: / })
+      .first()
+      .click();
     await expect(page).toHaveURL(/\/company\/JPM\/FY\d{4}\/net_income$/, { timeout: LOAD_TIMEOUT });
     await expectReportedSource(page, 19617);
   });

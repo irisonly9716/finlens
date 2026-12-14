@@ -65,9 +65,7 @@ function Cell({ result, unit, metricLabel, periodLabel, href }: CellProps): JSX.
           {text}
         </Link>
       )}
-      {isDerivedQ4(result) && (
-        <span className={`block text-xs ${MUTED}`}>derived</span>
-      )}
+      {isDerivedQ4(result) && <span className={`block text-xs ${MUTED}`}>derived</span>}
     </td>
   );
 }
@@ -82,8 +80,8 @@ function FlagNotes({ periods }: { periods: readonly MetricsPeriod[] }): JSX.Elem
       {flagged.map(({ label, check }) => (
         <li key={label}>
           <FlagIcon />
-          <strong>Data-quality flag, {label}:</strong> revenue − cost of revenue − gross profit
-          = {formatUsdMillions(check.difference)} $M, more than 0.5% of revenue (
+          <strong>Data-quality flag, {label}:</strong> revenue − cost of revenue − gross profit ={" "}
+          {formatUsdMillions(check.difference)} $M, more than 0.5% of revenue (
           {formatUsdMillions(check.limit)} $M).
         </li>
       ))}

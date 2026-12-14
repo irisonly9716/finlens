@@ -68,7 +68,17 @@ describe("SEC companyfacts adapter", () => {
         label: "Revenues",
         units: {
           USD: apple.facts["us-gaap"].Revenues.units.USD,
-          EUR: [{ end: "2020-01-01", val: 1, accn: "x", fy: 2020, fp: "FY", form: "10-K", filed: "2020-02-01" }],
+          EUR: [
+            {
+              end: "2020-01-01",
+              val: 1,
+              accn: "x",
+              fy: 2020,
+              fp: "FY",
+              form: "10-K",
+              filed: "2020-02-01",
+            },
+          ],
         },
       },
     });
@@ -93,9 +103,7 @@ describe("SEC companyfacts adapter", () => {
   });
 
   it("F2-4: HTTP 404 (no XBRL facts for this CIK) → no facts, not an error", async () => {
-    await expect(
-      fetchCompanyFacts(APPLE_CIK, async () => jsonResponse({}, 404)),
-    ).resolves.toEqual([]);
+    await expect(fetchCompanyFacts(APPLE_CIK, async () => jsonResponse({}, 404))).resolves.toEqual([]);
   });
 
   it("HTTP 429 → SecFetchError flagged as rate limited", async () => {

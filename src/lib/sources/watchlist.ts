@@ -15,9 +15,7 @@ export type WatchlistResult<T> = { ok: true; value: T } | { ok: false; reason: s
  */
 export const WATCHLIST_LIMIT = 20;
 
-const rowsSchema = z.array(
-  z.object({ cik: z.string().regex(/^[0-9]{10}$/), created_at: z.string() }),
-);
+const rowsSchema = z.array(z.object({ cik: z.string().regex(/^[0-9]{10}$/), created_at: z.string() }));
 
 /** Postgres unique violation: the company is already in the list. */
 const UNIQUE_VIOLATION = "23505";
@@ -86,11 +84,7 @@ export async function removeFromWatchlist(
   userId: string,
   cik: string,
 ): Promise<WatchlistResult<null>> {
-  const { error } = await client
-    .from("watchlists")
-    .delete()
-    .eq("user_id", userId)
-    .eq("cik", cik);
+  const { error } = await client.from("watchlists").delete().eq("user_id", userId).eq("cik", cik);
   if (error !== null) return failure(error);
   return { ok: true, value: null };
 }

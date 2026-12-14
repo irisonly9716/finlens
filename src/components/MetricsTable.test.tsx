@@ -130,7 +130,7 @@ describe("MetricsTable source links (F3)", () => {
     expect(within(table).getAllByRole("link")).toHaveLength(60);
   });
 
-  it("F3-2: a derived Q4 links only its digits; \"derived\" stays outside the link", () => {
+  it('F3-2: a derived Q4 links only its digits; "derived" stays outside the link', () => {
     const table = renderLinked(appleMetrics.quarters, "AAPL");
     const revenue = cell(table, "Revenue", 0);
     const link = within(revenue).getByRole("link");

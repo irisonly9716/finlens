@@ -9,13 +9,7 @@ import { SearchResults } from "./SearchResults";
  * noindex tag from the page's generateMetadata). Not a redirect: with Cache Components
  * a page's redirect() only works with JavaScript (#33).
  */
-export function UnknownCompany({
-  query,
-  result,
-}: {
-  query: string;
-  result: SearchResult;
-}): JSX.Element {
+export function UnknownCompany({ query, result }: { query: string; result: SearchResult }): JSX.Element {
   return (
     <>
       <h1 className="mb-6 text-2xl font-semibold">Search companies</h1>

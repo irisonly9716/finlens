@@ -50,7 +50,10 @@ function EventItem({ event }: { event: EightKEvent }): JSX.Element {
       <p className={`mt-1 text-sm ${MUTED}`}>{itemsLabel(event.items)}</p>
       <p className="mt-1 text-sm">
         <a href={event.filingUrl} className="underline" rel="noreferrer">
-          View filing on sec.gov<span className="sr-only">: {form} filed {date}</span>
+          View filing on sec.gov
+          <span className="sr-only">
+            : {form} filed {date}
+          </span>
         </a>
       </p>
     </li>

@@ -1,12 +1,6 @@
 import type { JSX } from "react";
 import type { InputSource, SourceFact, SourceTrail } from "@/lib/domain/source-trail";
-import {
-  factDates,
-  formatUsdMillions,
-  formulaInWords,
-  nameInWords,
-  reasonText,
-} from "./metric-format";
+import { factDates, formatUsdMillions, formulaInWords, nameInWords, reasonText } from "./metric-format";
 
 const MUTED = "text-zinc-600 dark:text-zinc-400";
 const LINK =
@@ -110,7 +104,9 @@ function SourceList({
   return (
     <ol
       aria-label={nested ? undefined : "Sources"}
-      className={nested ? "mt-2 space-y-3 border-l-2 border-zinc-200 pl-4 dark:border-zinc-800" : "mt-4 space-y-6"}
+      className={
+        nested ? "mt-2 space-y-3 border-l-2 border-zinc-200 pl-4 dark:border-zinc-800" : "mt-4 space-y-6"
+      }
     >
       {sources.map((source) => (
         <SourceItem key={source.name} source={source} />
@@ -135,9 +131,7 @@ export function SourceTrailView({ trail }: { trail: SourceTrail }): JSX.Element 
         </p>
       )}
       {trail.sources.length === 0 ? (
-        <p className="mt-2">
-          No source: SEC companyfacts has no value for this metric and period.
-        </p>
+        <p className="mt-2">No source: SEC companyfacts has no value for this metric and period.</p>
       ) : (
         <SourceList sources={trail.sources} />
       )}

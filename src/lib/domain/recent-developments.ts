@@ -1,11 +1,7 @@
 // F5 v1 "Recent developments": a company's 8-K filings from the last 90 days, each
 // with its F5-6 categories and severity and a link to its filing index on sec.gov.
 // Pure; no I/O, no clock: `now` is passed in.
-import {
-  categorizeEightK,
-  type EightKCategory,
-  type EightKSeverity,
-} from "./eight-k-categories";
+import { categorizeEightK, type EightKCategory, type EightKSeverity } from "./eight-k-categories";
 import type { CompanyFilings } from "./sec-filing";
 import { filingIndexUrl } from "./source-trail";
 
@@ -50,9 +46,7 @@ export function recentEightKs(
   const today = isoDateDaysBefore(now, 0);
   const first = isoDateDaysBefore(now, days);
   return company.filings
-    .filter(
-      (f) => EIGHT_K_FORMS.includes(f.form) && f.filingDate >= first && f.filingDate <= today,
-    )
+    .filter((f) => EIGHT_K_FORMS.includes(f.form) && f.filingDate >= first && f.filingDate <= today)
     .sort(
       (a, b) =>
         b.acceptanceDateTime.localeCompare(a.acceptanceDateTime) ||

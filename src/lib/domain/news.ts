@@ -108,7 +108,10 @@ export function parseSeenDate(seendate: string): Date | null {
 
 /** Whole-word, case-insensitive match of `name`, any run of whitespace between words. */
 function namePattern(name: string): RegExp | null {
-  const words = name.trim().split(/\s+/).filter((word) => word !== "");
+  const words = name
+    .trim()
+    .split(/\s+/)
+    .filter((word) => word !== "");
   if (words.length === 0) return null;
   const phrase = words.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+");
   return new RegExp(`(?<![\\p{L}\\p{N}])${phrase}(?![\\p{L}\\p{N}])`, "iu");
@@ -129,11 +132,7 @@ function httpHost(url: string): string | null {
  * `now` − 30 days and `now`, newest first (equal times keep the input order), one per
  * URL (its newest copy), at most 10.
  */
-export function selectHeadlines(
-  articles: readonly NewsArticle[],
-  name: string,
-  now: Date,
-): Headline[] {
+export function selectHeadlines(articles: readonly NewsArticle[], name: string, now: Date): Headline[] {
   const pattern = namePattern(name);
   if (pattern === null) return [];
   const to = now.getTime();

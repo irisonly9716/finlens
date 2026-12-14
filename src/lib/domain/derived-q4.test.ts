@@ -37,14 +37,11 @@ describe("F2-2 derived Q4", () => {
   });
 
   it("F2-2: a reported Q4 is kept, not derived (Apple reported Q4 through FY2020)", () => {
-    expect(deriveQ4(revenue).map((d) => d.period.key).sort()).toEqual([
-      "FY2021Q4",
-      "FY2022Q4",
-      "FY2023Q4",
-      "FY2024Q4",
-      "FY2025Q4",
-      "FY2026Q4",
-    ]);
+    expect(
+      deriveQ4(revenue)
+        .map((d) => d.period.key)
+        .sort(),
+    ).toEqual(["FY2021Q4", "FY2022Q4", "FY2023Q4", "FY2024Q4", "FY2025Q4", "FY2026Q4"]);
   });
 
   it("F2-2: works for any flow metric (Apple FY2024 net income: 93,736M − 79,000M)", () => {

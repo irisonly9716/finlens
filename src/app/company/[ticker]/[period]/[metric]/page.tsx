@@ -34,7 +34,9 @@ export async function generateMetadata({
     case "trail":
       return {
         title: sourceTitle(data.company, data.trail.metric, data.trail.label),
-        alternates: { canonical: sourcePagePath(data.company.ticker, data.trail.key, data.trail.metric) },
+        alternates: {
+          canonical: sourcePagePath(data.company.ticker, data.trail.key, data.trail.metric),
+        },
       };
     case "not_found":
       return { title: "Source page not found · FinLens", robots: { index: false } };
@@ -45,14 +47,11 @@ export async function generateMetadata({
   }
 }
 
-const LINK =
-  "underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2";
+const LINK = "underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2";
 
 function Shell({ children }: { children: ReactNode }): JSX.Element {
   return (
-    <main className="mx-auto flex w-full min-w-0 max-w-3xl flex-1 flex-col px-4 py-12">
-      {children}
-    </main>
+    <main className="mx-auto flex w-full min-w-0 max-w-3xl flex-1 flex-col px-4 py-12">{children}</main>
   );
 }
 
@@ -111,7 +110,8 @@ export default async function SourcePage({
       <p className="mt-4 text-xl">
         {trail.value === null ? (
           <>
-            <span>—</span> <span className="text-base">{trail.reason ? reasonText(trail.reason) : "no data"}</span>
+            <span>—</span>{" "}
+            <span className="text-base">{trail.reason ? reasonText(trail.reason) : "no data"}</span>
           </>
         ) : (
           <span className="tabular-nums">

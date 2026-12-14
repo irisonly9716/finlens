@@ -103,9 +103,7 @@ describe("F3-2: formulas and names in words", () => {
     expect(formulaInWords("long_term_debt + commercial_paper")).toBe(
       "Long-term debt + Commercial paper",
     );
-    expect(formulaInWords("total_debt / stockholders_equity")).toBe(
-      "Total debt ÷ Stockholders' equity",
-    );
+    expect(formulaInWords("total_debt / stockholders_equity")).toBe("Total debt ÷ Stockholders' equity");
   });
 
   it("F3-1: fact dates: a duration, or a balance as of its date", () => {

@@ -118,6 +118,8 @@ jobs:
             - You can read files in the checkout, use read-only shell commands there (such as ls,
               cat, grep, find and head), and run `gh pr view`, `gh pr diff` and `gh issue view`.
               Everything else is blocked, including `git`; do not retry a blocked command.
+            - Run each `gh` command on its own: no pipes (`|`), `&&`, `;` or redirects, which
+              are blocked. To filter the output, use the command's own `--json` and `--jq` flags.
 
             ## Steps
 

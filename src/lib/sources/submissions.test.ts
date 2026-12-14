@@ -115,9 +115,10 @@ describe("SEC submissions adapter", () => {
   });
 
   it("F5-4: HTTP 404 (no submissions for this CIK) → no filings, not an error", async () => {
-    await expect(
-      fetchCompanyFilings(APPLE_CIK, async () => jsonResponse({}, 404)),
-    ).resolves.toEqual({ cik: APPLE_CIK, filings: [] });
+    await expect(fetchCompanyFilings(APPLE_CIK, async () => jsonResponse({}, 404))).resolves.toEqual({
+      cik: APPLE_CIK,
+      filings: [],
+    });
   });
 
   it("HTTP 429 → SecFetchError flagged as rate limited", async () => {

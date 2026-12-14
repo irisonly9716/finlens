@@ -80,11 +80,31 @@ describe("watchlistFlags: new filings", () => {
       { seenAt: "2026-08-15T00:00:00Z", seenMargins: null },
       current({
         filings: [
-          filing({ form: "10-K/A", acceptanceDateTime: "2026-12-11T21:00:05.000Z", accessionNumber: "0000320193-26-000101" }),
-          filing({ form: "10-Q/A", acceptanceDateTime: "2026-12-11T21:00:04.000Z", accessionNumber: "0000320193-26-000102" }),
-          filing({ form: "10-KT", acceptanceDateTime: "2026-12-11T21:00:03.000Z", accessionNumber: "0000320193-26-000103" }),
-          filing({ form: "DEF 14A", acceptanceDateTime: "2026-12-11T21:00:02.000Z", accessionNumber: "0000320193-26-000104" }),
-          filing({ form: "S-8", acceptanceDateTime: "2026-12-11T21:00:01.000Z", accessionNumber: "0000320193-26-000105" }),
+          filing({
+            form: "10-K/A",
+            acceptanceDateTime: "2026-12-11T21:00:05.000Z",
+            accessionNumber: "0000320193-26-000101",
+          }),
+          filing({
+            form: "10-Q/A",
+            acceptanceDateTime: "2026-12-11T21:00:04.000Z",
+            accessionNumber: "0000320193-26-000102",
+          }),
+          filing({
+            form: "10-KT",
+            acceptanceDateTime: "2026-12-11T21:00:03.000Z",
+            accessionNumber: "0000320193-26-000103",
+          }),
+          filing({
+            form: "DEF 14A",
+            acceptanceDateTime: "2026-12-11T21:00:02.000Z",
+            accessionNumber: "0000320193-26-000104",
+          }),
+          filing({
+            form: "S-8",
+            acceptanceDateTime: "2026-12-11T21:00:01.000Z",
+            accessionNumber: "0000320193-26-000105",
+          }),
           ...APPLE.filings,
         ],
       }),
@@ -119,7 +139,12 @@ describe("watchlistFlags: margin moves", () => {
     const flags = watchlistFlags(
       { seenAt: SEEN, seenMargins: margins() },
       current({
-        margins: margins({ period: "Q4 FY2026", gross_margin: 0.47, operating_margin: 0.26, net_margin: 0.291 }),
+        margins: margins({
+          period: "Q4 FY2026",
+          gross_margin: 0.47,
+          operating_margin: 0.26,
+          net_margin: 0.291,
+        }),
       }),
     );
     expect(marginFlags(flags)).toEqual([
@@ -139,7 +164,10 @@ describe("watchlistFlags: margin moves", () => {
   it("F6-2: exactly 3 percentage points doesn't flag, either way", () => {
     // 0.33 − 0.30 is 0.030000000000000027 in floating point.
     const flags = watchlistFlags(
-      { seenAt: SEEN, seenMargins: margins({ gross_margin: 0.3, operating_margin: 0.33, net_margin: 0.25 }) },
+      {
+        seenAt: SEEN,
+        seenMargins: margins({ gross_margin: 0.3, operating_margin: 0.33, net_margin: 0.25 }),
+      },
       current({ margins: margins({ gross_margin: 0.33, operating_margin: 0.3, net_margin: 0.2801 }) }),
     );
     expect(marginFlags(flags)).toEqual([["net_margin", 0.0301]]);
@@ -148,9 +176,9 @@ describe("watchlistFlags: margin moves", () => {
   it("F6-2: a missing margin on either side doesn't flag", () => {
     const seen = margins({ gross_margin: null });
     const now = margins({ gross_margin: 0.9, operating_margin: null, net_margin: 0.9 });
-    expect(marginFlags(watchlistFlags({ seenAt: SEEN, seenMargins: seen }, current({ margins: now })))).toEqual([
-      ["net_margin", 0.65],
-    ]);
+    expect(
+      marginFlags(watchlistFlags({ seenAt: SEEN, seenMargins: seen }, current({ margins: now }))),
+    ).toEqual([["net_margin", 0.65]]);
     expect(watchlistFlags({ seenAt: SEEN, seenMargins: null }, current({ margins: now }))).toEqual([]);
     expect(watchlistFlags({ seenAt: SEEN, seenMargins: seen }, current({ margins: null }))).toEqual([]);
   });

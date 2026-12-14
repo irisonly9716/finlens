@@ -46,7 +46,18 @@ describe("F1-1 ticker segment normalizer (proxy, #33)", () => {
   });
 
   it("F1-1: is idempotent through re-encoding, so the proxy can't loop", () => {
-    for (const segment of ["aapl", "Aapl", "AAPL", "BRK-B", "brk.b", "brk%2Fb", "brk%20b", "aap%6C", "%5Egspc", ""]) {
+    for (const segment of [
+      "aapl",
+      "Aapl",
+      "AAPL",
+      "BRK-B",
+      "brk.b",
+      "brk%2Fb",
+      "brk%20b",
+      "aap%6C",
+      "%5Egspc",
+      "",
+    ]) {
       const once = normalizeTickerSegment(segment);
       expect(normalizeTickerSegment(encodeURIComponent(once)), segment).toBe(once);
     }

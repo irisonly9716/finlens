@@ -22,7 +22,9 @@ describe("SEC request spacing", () => {
       return new Response("{}", { status: 200 });
     });
     const t0 = Date.now();
-    const calls = ["a", "b", "c", "d"].map((id) => secFetchJson(`${SEC_TICKER_FILE_URL}?${id}`, fetchImpl));
+    const calls = ["a", "b", "c", "d"].map((id) =>
+      secFetchJson(`${SEC_TICKER_FILE_URL}?${id}`, fetchImpl),
+    );
     await vi.runAllTimersAsync();
     await Promise.all(calls);
 

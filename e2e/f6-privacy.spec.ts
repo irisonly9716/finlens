@@ -77,10 +77,7 @@ test.describe("#16 F6-1 privacy: row-level security through the API", () => {
 
   test("F6-1: B can't delete A's row; A still sees MSFT", async () => {
     const { a, b } = sessions();
-    const byUser = await b.client
-      .from("watchlists")
-      .delete({ count: "exact" })
-      .eq("user_id", a.userId);
+    const byUser = await b.client.from("watchlists").delete({ count: "exact" }).eq("user_id", a.userId);
     expect(byUser.error).toBeNull();
     expect(byUser.count).toBe(0);
 

@@ -9,6 +9,7 @@ Closes #
 <!-- What you ran and what you checked by hand. -->
 
 - [ ] `npm run lint`
+- [ ] `npm run format:check`
 - [ ] `npm run typecheck`
 - [ ] `npm test`
 - [ ] E2E or a manual check (say which):

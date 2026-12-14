@@ -20,10 +20,7 @@ describe("SearchResults", () => {
     renderSearch("apple");
     const list = screen.getByRole("list", { name: "Search results" });
     const links = within(list).getAllByRole("link");
-    expect(links.map((a) => a.getAttribute("href"))).toEqual([
-      "/company/AAPL",
-      "/company/APLE",
-    ]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/company/AAPL", "/company/APLE"]);
     expect(links[0].textContent).toContain("Apple Inc.");
     expect(links[0].textContent).toContain("CIK 0000320193");
     expect(screen.getByRole("heading").textContent).toContain("2 matches");

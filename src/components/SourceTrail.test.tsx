@@ -11,13 +11,19 @@ import { SourceTrailView } from "./SourceTrail";
 const appleFacts = allFacts(apple);
 const jpmFacts = allFacts(jpm);
 
-function trailOf(facts: typeof appleFacts, cik: string, key: string, metric: CanonicalMetric): SourceTrail {
+function trailOf(
+  facts: typeof appleFacts,
+  cik: string,
+  key: string,
+  metric: CanonicalMetric,
+): SourceTrail {
   const result = buildSourceTrail(facts, cik, key, metric);
   if (result.kind !== "trail") throw new Error("expected a trail");
   return result;
 }
 
-const INDEX_LINK = /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/\d+\/\d{18}\/\d{10}-\d{2}-\d{6}-index\.htm$/;
+const INDEX_LINK =
+  /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/\d+\/\d{18}\/\d{10}-\d{2}-\d{6}-index\.htm$/;
 
 afterEach(cleanup);
 
@@ -32,7 +38,9 @@ describe("SourceTrailView", () => {
     expect(text).toContain("2026-11-03");
     expect(text).toContain("us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax");
     expect(text).toContain("0000320193-26-000026");
-    const link = within(sources).getByRole("link", { name: "Open filing 0000320193-26-000026 on sec.gov" });
+    const link = within(sources).getByRole("link", {
+      name: "Open filing 0000320193-26-000026 on sec.gov",
+    });
     expect(link.getAttribute("href")).toBe(
       "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
     );
@@ -41,7 +49,9 @@ describe("SourceTrailView", () => {
 
   it("F3-1: a balance-sheet value shows its date as of the period end (Apple FY2026 cash)", () => {
     render(<SourceTrailView trail={trailOf(appleFacts, "0000320193", "FY2026", "cash")} />);
-    expect(screen.getByRole("list", { name: "Sources" }).textContent).toContain("FY2026 (as of 2026-09-26)");
+    expect(screen.getByRole("list", { name: "Sources" }).textContent).toContain(
+      "FY2026 (as of 2026-09-26)",
+    );
   });
 
   it("F3-2: a margin shows its formula in words and a source link per input", () => {

@@ -29,8 +29,7 @@ function MarginFlag({ flag }: { flag: MarginMoveFlag }): JSX.Element {
   const up = flag.change > 0;
   return (
     <li>
-      {MARGIN_LABELS[flag.metric]}{" "}
-      <span aria-hidden="true">{up ? "▲" : "▼"}</span>
+      {MARGIN_LABELS[flag.metric]} <span aria-hidden="true">{up ? "▲" : "▼"}</span>
       <span className="sr-only">{up ? "up" : "down"}</span> {formatPointChange(flag.change)}{" "}
       <span className={MUTED}>
         ({formatPercent(flag.from)} in {flag.fromPeriod} → {formatPercent(flag.to)} in {flag.toPeriod})
@@ -80,7 +79,9 @@ export function WatchlistFlags({
         </ul>
       )}
       {!hasMarginBaseline && (
-        <p className={`text-xs ${MUTED}`}>Margin changes are tracked from the next &ldquo;Mark as seen&rdquo;.</p>
+        <p className={`text-xs ${MUTED}`}>
+          Margin changes are tracked from the next &ldquo;Mark as seen&rdquo;.
+        </p>
       )}
     </div>
   );

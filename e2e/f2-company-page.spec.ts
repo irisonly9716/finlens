@@ -54,7 +54,7 @@ async function expectBothTables(page: Page): Promise<void> {
 }
 
 test.describe("F2: Company page key metrics", () => {
-  test("F2: search \"AAPL\" → the company page shows both metrics tables with values", async ({
+  test('F2: search "AAPL" → the company page shows both metrics tables with values', async ({
     page,
   }) => {
     await page.goto("/");
@@ -81,9 +81,7 @@ test.describe("F2: Company page key metrics", () => {
     const grossProfit = rowCells(yearsTable(page), "Gross profit");
     await expect(grossProfit).toHaveCount(5, { timeout: LOAD_TIMEOUT });
     for (const text of await grossProfit.allTextContents()) expect(text).toBe("—no data");
-    await expect(rowCells(yearsTable(page), "Gross margin").first()).toHaveText(
-      "—missing gross profit",
-    );
+    await expect(rowCells(yearsTable(page), "Gross margin").first()).toHaveText("—missing gross profit");
   });
 });
 
@@ -118,7 +116,7 @@ test.describe("PRD §6: company page without JavaScript", () => {
     await expectBothTables(page);
   });
 
-  test("PRD §6: search \"AAPL\" and a lowercase URL reach the company page without JavaScript", async ({
+  test('PRD §6: search "AAPL" and a lowercase URL reach the company page without JavaScript', async ({
     page,
   }) => {
     await page.goto("/");
