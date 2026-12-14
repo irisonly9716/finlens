@@ -5,7 +5,7 @@ CS 6983 Project 3 · Arianna Ge (solo: P3 is a pair project, and the professor a
 doing it alone, so one person did every role in the process docs)
 
 - **Live:** <https://finlens-mauve.vercel.app>
-- **Demo video:** _link coming_
+- **Demo video:** <https://youtu.be/WdC_XPqctJQ>
 - **Spec:** [docs/PRD.md](docs/PRD.md) (feature ids F1–F7, acceptance-criteria ids such as `F2-2`)
 
 ## What FinLens does
@@ -263,4 +263,3 @@ AI review is one layer on top of deterministic checks, not a replacement for the
   title names the company, so few results are left. A news source with a ticker
   filter and redistribution rights would fix this (PRD §7.1 lists the options checked).
 - Companies that don't file XBRL statements with the SEC are not covered (PRD §8).
-- The Mom Test interviews and the usability test in the PRD were not done.
