@@ -182,7 +182,7 @@ describe("latestMargins", () => {
     const snapshot = latestMargins(buildCompanyMetrics(allFacts(jpmFactsJson)));
     expect(snapshot?.period).toBe("Q3 FY2026");
     expect(snapshot?.gross_margin).toBeNull();
-    expect(snapshot?.net_margin).toEqual(expect.any(Number));
+    expect(snapshot?.net_margin).toBeNull();
   });
 
   it("F6-2: no quarters → no snapshot", () => {
