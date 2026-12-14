@@ -1,14 +1,13 @@
 import type { JSX } from "react";
-import type { Headline } from "@/lib/domain/news";
+import { HEADLINE_WINDOW_DAYS, type Headline } from "@/lib/domain/news";
 import { listRecentHeadlines } from "@/lib/sources/news-items";
 import { createSupabasePublicClient } from "@/lib/sources/supabase-public";
 
 // F5-7 (#18): a company's GDELT headlines, read from `news_items` (written by the
-// daily news cron; this component never calls GDELT). Renders nothing when there are
-// none; the F5-4 empty state belongs to the section that also shows 8-Ks. Wherever
-// headlines appear, "News via the GDELT Project" links to the project (PRD §6).
-// No <Suspense>: pages that must work without JavaScript render it in the first
-// response.
+// daily news cron; pages never call GDELT). RecentDevelopments loads them with
+// loadNewsHeadlines, so it knows both lists before choosing the F5-4 empty state, and
+// renders NewsHeadlineList. Wherever headlines appear, "News via the GDELT Project"
+// links to the project (PRD §6).
 
 export const GDELT_PROJECT_URL = "https://www.gdeltproject.org/";
 
@@ -28,11 +27,16 @@ export function NewsHeadlineList({
 }): JSX.Element | null {
   if (headlines.length === 0) return null;
   return (
-    <section aria-labelledby="news-headlines-heading" className="flex flex-col gap-3">
-      <Heading id="news-headlines-heading" className="text-lg font-semibold">
-        News headlines
-      </Heading>
-      <ul className="flex flex-col gap-3">
+    <section aria-labelledby="news-headlines-heading" className="mt-6 flex flex-col gap-3">
+      <div>
+        <Heading id="news-headlines-heading" className="text-base font-semibold">
+          News headlines
+        </Heading>
+        <p className={`mt-1 text-sm ${MUTED}`}>
+          Headlines from the last {HEADLINE_WINDOW_DAYS} days that name the company, newest first.
+        </p>
+      </div>
+      <ul aria-label="News headlines" className="flex flex-col gap-3">
         {headlines.map((h) => (
           <li key={h.url}>
             <a href={h.url} rel="noopener noreferrer nofollow" className="underline">
@@ -54,21 +58,21 @@ export function NewsHeadlineList({
   );
 }
 
-/** Loads one company's recent headlines and renders them; nothing on no rows or errors. */
-export async function NewsHeadlines({
-  cik,
-  heading,
-}: {
-  cik: string;
-  heading?: HeadingLevel;
-}): Promise<JSX.Element | null> {
+/**
+ * One company's headlines from the last 30 days, newest first, at most 10; empty when
+ * Supabase isn't configured or the read fails (logged), so the page still renders.
+ * Calls connection() (through createSupabasePublicClient) before reading, so `now`
+ * must be a request-time clock read.
+ */
+export async function loadNewsHeadlines(cik: string, now: Date): Promise<Headline[]> {
   const client = await createSupabasePublicClient();
-  if (client === null) return null;
-  // After connection() (in createSupabasePublicClient), so this is request time.
-  const result = await listRecentHeadlines(client, cik, new Date());
-  if (!result.ok) {
+  if (client === null) return [];
+  try {
+    const result = await listRecentHeadlines(client, cik, now);
+    if (result.ok) return result.value;
     console.error("News headlines read failed", { cik, reason: result.reason });
-    return null;
+  } catch (error) {
+    console.error("News headlines read failed", { cik, error });
   }
-  return <NewsHeadlineList headlines={result.value} heading={heading} />;
+  return [];
 }
