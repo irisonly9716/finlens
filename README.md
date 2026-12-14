@@ -148,16 +148,20 @@ plan works).
   tests call SEC. They cover search, the company page, the source pages, recent
   developments, sign-in, the watchlist and its privacy, page titles, and status codes
   without JavaScript.
+- **Coverage:** `src/lib/domain/` has 100% line coverage (the CI gate is 80%). Across
+  all of `src`, line coverage is 75.12% (measured Dec 13, 2026, with
+  `npx vitest run --coverage --coverage.include="src/**/*.{ts,tsx}"`, test files and
+  fixtures excluded).
 - **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every PR and
   on every push to `main`, on Node 26. The checks are required on `main`.
 
   | Job | What it does |
   | --- | --- |
-  | `lint` | `npm run lint` |
+  | `lint` | `npm run lint` (ESLint), then `npm run format:check` (Prettier; Markdown docs and the SEC JSON fixtures are skipped) |
   | `typecheck` | `npm run typecheck` (after `lint`) |
   | `test` | `npm run test:coverage`, uploads the coverage report (after `typecheck`) |
   | `build` | `npm run build` (after `test`) |
-  | `e2e` | `npm run test:e2e:prod`: the full E2E suite against a production build, with the SEC `User-Agent`, the Supabase settings and two test users from GitHub secrets and variables; uploads the Playwright report when it fails (after `build`) |
+  | `e2e` | `npm run test:e2e:prod`: the full E2E suite against a production build, with the SEC `User-Agent`, the Supabase settings and two test users from GitHub secrets and variables; uploads the Playwright report when it fails (after `build`). Only one `e2e` job runs at a time across all PRs, because they share the test users; a third waiting run cancels the one already waiting |
   | `security` | `npm audit --audit-level=high`, CodeQL for JavaScript and TypeScript, and gitleaks over the full history (runs in parallel) |
   | `claude-review` | Advisory AI review in its own workflow ([`.github/workflows/claude-review.yml`](.github/workflows/claude-review.yml)), not a required check. On each non-draft PR from this repository, Claude Code reads the diff, CLAUDE.md, the PRD and the linked issue with read-only tools and writes a C.L.E.A.R. review (Context, Logic, Evidence, Architecture, Risk). A second job without AI posts it as one PR comment and updates that comment on every push |
 
